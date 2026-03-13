@@ -60,12 +60,26 @@ const cityServiceMap: Record<string, CityServiceConfig> = {
   },
 };
 
+const getRelatedSearches = (serviceName: string, area: string, city: string) => [
+  `${serviceName.toLowerCase()} near me`,
+  `${serviceName.toLowerCase()} in ${area}`,
+  `best ${serviceName.toLowerCase()} ${city}`,
+  `${serviceName.toLowerCase()} ${area} ${city} price`,
+  `cheap ${serviceName.toLowerCase()} in ${area}`,
+  `${serviceName.toLowerCase()} ${city} contact number`,
+  `24/7 ${serviceName.toLowerCase()} ${area}`,
+  `emergency ${serviceName.toLowerCase()} near ${area}`,
+  `${serviceName.toLowerCase()} cost in ${city}`,
+  `affordable ${serviceName.toLowerCase()} ${area} ${city}`,
+];
+
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // Try static city map first, then dynamic Gurgaon area pages
+  // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
+  let relatedSearches: string[] = [];
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
@@ -78,6 +92,7 @@ const CityServicePage = () => {
         h1: `${service.serviceName} in ${area}, ${cityName}`,
         services: service.subServices,
       };
+      relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
     }
   }
 
@@ -168,6 +183,23 @@ const CityServicePage = () => {
           </div>
         </div>
       </section>
+
+      {/* Related Searches */}
+      {relatedSearches.length > 0 && (
+        <section className="container py-8">
+          <h2 className="mb-4 text-lg font-bold">Related Searches</h2>
+          <div className="flex flex-wrap gap-2">
+            {relatedSearches.map((term) => (
+              <span
+                key={term}
+                className="rounded-full border bg-muted px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                {term}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       <BottomNav />
     </div>
