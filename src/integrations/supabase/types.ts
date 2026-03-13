@@ -14,7 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookings: {
+        Row: {
+          address: string
+          booking_date: string
+          booking_time: string
+          city: string
+          created_at: string
+          customer_name: string
+          id: string
+          payment_method: string | null
+          phone: string
+          price: number | null
+          service_name: string
+          service_type: string
+          status: string
+          technician_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          booking_date: string
+          booking_time: string
+          city: string
+          created_at?: string
+          customer_name: string
+          id?: string
+          payment_method?: string | null
+          phone: string
+          price?: number | null
+          service_name: string
+          service_type: string
+          status?: string
+          technician_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          booking_date?: string
+          booking_time?: string
+          city?: string
+          created_at?: string
+          customer_name?: string
+          id?: string
+          payment_method?: string | null
+          phone?: string
+          price?: number | null
+          service_name?: string
+          service_type?: string
+          status?: string
+          technician_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      service_prices: {
+        Row: {
+          id: string
+          price: number
+          service_id: string
+          sub_service_id: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          price: number
+          service_id: string
+          sub_service_id: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          price?: number
+          service_id?: string
+          sub_service_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      technicians: {
+        Row: {
+          city: string
+          created_at: string
+          experience: string | null
+          id: string
+          name: string
+          phone: string
+          skill: string
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          experience?: string | null
+          id?: string
+          name: string
+          phone: string
+          skill: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          experience?: string | null
+          id?: string
+          name?: string
+          phone?: string
+          skill?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
