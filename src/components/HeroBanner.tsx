@@ -1,30 +1,38 @@
 import { motion } from "framer-motion";
-import { Clock, Shield, Star } from "lucide-react";
+import { Clock, Shield, Star, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 const HeroBanner = () => {
   return (
-    <section className="relative overflow-hidden bg-secondary px-4 py-10 md:py-16">
+    <section className="relative overflow-hidden bg-hero px-4 py-8 md:py-14">
       <div className="container">
+        {/* Search bar */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search for 'AC Repair', 'Plumber'..."
+            className="h-12 rounded-xl border-0 bg-white pl-10 text-sm text-foreground shadow-sm"
+            readOnly
+          />
+        </div>
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="max-w-lg"
         >
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
-            Home Services,{" "}
-            <span className="text-muted-foreground">Done Right.</span>
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-hero-foreground md:text-4xl">
+            Just pick a service you need
+            <br />
+            and we'll do the rest
           </h1>
-          <p className="mt-3 text-base text-muted-foreground md:text-lg">
-            Trusted professionals at your doorstep across Delhi NCR. AC repair, plumber, electrician & more.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3">
             {[
               { icon: Clock, text: "30-60 min arrival" },
               { icon: Shield, text: "90-day warranty" },
               { icon: Star, text: "4.8★ rated pros" },
             ].map((item) => (
-              <div key={item.text} className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium shadow-sm">
+              <div key={item.text} className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-hero-foreground backdrop-blur-sm">
                 <item.icon className="h-3.5 w-3.5" />
                 {item.text}
               </div>
