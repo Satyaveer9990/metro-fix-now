@@ -102,7 +102,7 @@ const faridabadAreas = [
   "Sector 90A","Sector 91A","Sector 92A","Sector 93A","Sector 94A","Sector 95A","Sector 96A",
 ];
 
-
+const servicePrefixes = [
   "ac-service", "refrigerator-repair", "geyser-service",
   "electrician", "plumber", "washing-machine-repair", "ro-water-purifier",
 ];
