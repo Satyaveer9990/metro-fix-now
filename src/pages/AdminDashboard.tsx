@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Edit, Plus } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { services as defaultServices, cities } from "@/data/services";
+import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BookingItem {
@@ -35,16 +35,40 @@ interface Technician {
   experience: string | null;
 }
 
+interface AdminService {
+  id: string;
+  slug: string;
+  name: string;
+  icon: string;
+  starting_price: string;
+  description: string;
+  image_url: string | null;
+}
+
+interface AdminSubService {
+  id: string;
+  service_id: string;
+  name: string;
+  price: number;
+  price_label: string;
+  description: string;
+  image_url: string | null;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
+  const [services, setServices] = useState<AdminService[]>([]);
+  const [subServices, setSubServices] = useState<AdminSubService[]>([]);
   const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services">("bookings");
-  const [editPrices, setEditPrices] = useState<Record<string, Record<string, number>>>({});
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
+  const [newService, setNewService] = useState({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
+  const [newSubService, setNewSubService] = useState({ service_id: "", name: "", price: 0, price_label: "₹0", description: "" });
   const [loading, setLoading] = useState(true);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     if (sessionStorage.getItem("fixkaro_admin") !== "true") {
@@ -56,21 +80,16 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [bookingsRes, techRes, pricesRes] = await Promise.all([
+    const [bookingsRes, techRes, svcRes, subRes] = await Promise.all([
       supabase.from("bookings").select("*").order("created_at", { ascending: false }),
       supabase.from("technicians").select("*").order("created_at", { ascending: false }),
-      supabase.from("service_prices").select("*"),
+      supabase.from("admin_services").select("*").order("created_at"),
+      supabase.from("admin_sub_services").select("*").order("created_at"),
     ]);
-    if (bookingsRes.data) setBookings(bookingsRes.data);
-    if (techRes.data) setTechnicians(techRes.data);
-    if (pricesRes.data) {
-      const priceMap: Record<string, Record<string, number>> = {};
-      pricesRes.data.forEach((p) => {
-        if (!priceMap[p.service_id]) priceMap[p.service_id] = {};
-        priceMap[p.service_id][p.sub_service_id] = p.price;
-      });
-      setEditPrices(priceMap);
-    }
+    if (bookingsRes.data) setBookings(bookingsRes.data as any);
+    if (techRes.data) setTechnicians(techRes.data as any);
+    if (svcRes.data) setServices(svcRes.data as any);
+    if (subRes.data) setSubServices(subRes.data as any);
     setLoading(false);
   };
 
@@ -108,32 +127,100 @@ const AdminDashboard = () => {
       experience: newTech.experience || null,
     }).select().single();
     if (!error && data) {
-      setTechnicians((prev) => [data, ...prev]);
+      setTechnicians((prev) => [data as any, ...prev]);
       setNewTech({ name: "", phone: "", skill: "", city: "", experience: "" });
       toast({ title: "Technician added" });
     }
   };
 
-  const handlePriceChange = (serviceId: string, subId: string, value: string) => {
-    const num = Number(value);
-    if (isNaN(num)) return;
-    setEditPrices((prev) => ({
-      ...prev,
-      [serviceId]: { ...(prev[serviceId] || {}), [subId]: num },
-    }));
+  // --- Service CRUD ---
+  const uploadImage = async (file: File, folder: string): Promise<string | null> => {
+    setUploadingImage(true);
+    const ext = file.name.split(".").pop();
+    const path = `${folder}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("service-images").upload(path, file);
+    setUploadingImage(false);
+    if (error) {
+      toast({ title: "Image upload failed", variant: "destructive" });
+      return null;
+    }
+    const { data } = supabase.storage.from("service-images").getPublicUrl(path);
+    return data.publicUrl;
   };
 
-  const savePrices = async () => {
-    const upserts: { service_id: string; sub_service_id: string; price: number }[] = [];
-    Object.entries(editPrices).forEach(([serviceId, subs]) => {
-      Object.entries(subs).forEach(([subId, price]) => {
-        upserts.push({ service_id: serviceId, sub_service_id: subId, price });
-      });
-    });
-    if (upserts.length > 0) {
-      const { error } = await supabase.from("service_prices").upsert(upserts, { onConflict: "service_id,sub_service_id" });
-      if (!error) toast({ title: "Prices saved successfully" });
-      else toast({ title: "Error saving prices", variant: "destructive" });
+  const addService = async () => {
+    if (!newService.name || !newService.slug) return;
+    const { data, error } = await supabase.from("admin_services").insert({
+      name: newService.name,
+      slug: newService.slug,
+      starting_price: newService.starting_price,
+      description: newService.description,
+      icon: newService.icon,
+    }).select().single();
+    if (!error && data) {
+      setServices((prev) => [...prev, data as any]);
+      setNewService({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
+      toast({ title: "Service added" });
+    }
+  };
+
+  const deleteService = async (id: string) => {
+    const { error } = await supabase.from("admin_services").delete().eq("id", id);
+    if (!error) {
+      setServices((prev) => prev.filter((s) => s.id !== id));
+      setSubServices((prev) => prev.filter((s) => s.service_id !== id));
+      toast({ title: "Service deleted" });
+    }
+  };
+
+  const updateServiceImage = async (id: string, file: File) => {
+    const url = await uploadImage(file, "services");
+    if (!url) return;
+    const { error } = await supabase.from("admin_services").update({ image_url: url }).eq("id", id);
+    if (!error) {
+      setServices((prev) => prev.map((s) => (s.id === id ? { ...s, image_url: url } : s)));
+      toast({ title: "Service image updated" });
+    }
+  };
+
+  const addSubService = async () => {
+    if (!newSubService.service_id || !newSubService.name) return;
+    const { data, error } = await supabase.from("admin_sub_services").insert({
+      service_id: newSubService.service_id,
+      name: newSubService.name,
+      price: newSubService.price,
+      price_label: newSubService.price_label,
+      description: newSubService.description,
+    }).select().single();
+    if (!error && data) {
+      setSubServices((prev) => [...prev, data as any]);
+      setNewSubService({ service_id: "", name: "", price: 0, price_label: "₹0", description: "" });
+      toast({ title: "Sub-service added" });
+    }
+  };
+
+  const deleteSubService = async (id: string) => {
+    const { error } = await supabase.from("admin_sub_services").delete().eq("id", id);
+    if (!error) {
+      setSubServices((prev) => prev.filter((s) => s.id !== id));
+      toast({ title: "Sub-service deleted" });
+    }
+  };
+
+  const updateSubServiceImage = async (id: string, file: File) => {
+    const url = await uploadImage(file, "sub-services");
+    if (!url) return;
+    const { error } = await supabase.from("admin_sub_services").update({ image_url: url }).eq("id", id);
+    if (!error) {
+      setSubServices((prev) => prev.map((s) => (s.id === id ? { ...s, image_url: url } : s)));
+      toast({ title: "Sub-service image updated" });
+    }
+  };
+
+  const updateSubServicePrice = async (id: string, price: number, priceLabel: string) => {
+    const { error } = await supabase.from("admin_sub_services").update({ price, price_label: priceLabel }).eq("id", id);
+    if (!error) {
+      setSubServices((prev) => prev.map((s) => (s.id === id ? { ...s, price, price_label: priceLabel } : s)));
     }
   };
 
@@ -144,7 +231,7 @@ const AdminDashboard = () => {
 
   const statusColor: Record<string, string> = {
     Pending: "bg-warning/15 text-warning border-warning/30",
-    Assigned: "bg-primary/15 text-primary border-primary/30",
+    Assigned: "bg-foreground/10 text-foreground border-foreground/20",
     Completed: "bg-success/15 text-success border-success/30",
   };
 
@@ -156,7 +243,7 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-secondary/30">
       <header className="sticky top-0 z-40 border-b bg-card">
         <div className="container flex h-14 items-center justify-between">
-          <h1 className="text-lg font-bold text-gradient">FixKaro Admin</h1>
+          <h1 className="text-lg font-bold">FixKaro Admin</h1>
           <Button variant="ghost" size="sm" onClick={handleLogout}>
             <LogOut className="mr-1 h-4 w-4" /> Logout
           </Button>
@@ -170,7 +257,7 @@ const AdminDashboard = () => {
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
-                activeTab === tab ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"
+                activeTab === tab ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary"
               }`}
             >
               {tab}
@@ -180,6 +267,7 @@ const AdminDashboard = () => {
       </div>
 
       <div className="container py-6">
+        {/* ===== BOOKINGS ===== */}
         {activeTab === "bookings" && (
           <div>
             <h2 className="mb-4 text-base font-bold">All Bookings ({bookings.length})</h2>
@@ -196,7 +284,7 @@ const AdminDashboard = () => {
                         <p className="text-xs text-muted-foreground">{b.customer_name} · {b.phone}</p>
                         <p className="text-xs text-muted-foreground">{b.address}, {b.city}</p>
                         <p className="text-xs text-muted-foreground">{b.booking_date} at {b.booking_time}</p>
-                        {b.technician_name && <p className="text-xs font-medium text-primary">Tech: {b.technician_name}</p>}
+                        {b.technician_name && <p className="text-xs font-medium">Tech: {b.technician_name}</p>}
                       </div>
                       <Badge variant="outline" className={statusColor[b.status] || ""}>{b.status}</Badge>
                     </div>
@@ -228,13 +316,14 @@ const AdminDashboard = () => {
           </div>
         )}
 
+        {/* ===== TECHNICIANS ===== */}
         {activeTab === "technicians" && (
           <div>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-bold">Technicians ({technicians.length})</h2>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button size="sm" className="rounded-full"><Plus className="mr-1 h-3.5 w-3.5" /> Add</Button>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add</Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader><DialogTitle>Add Technician</DialogTitle></DialogHeader>
@@ -262,7 +351,7 @@ const AdminDashboard = () => {
                       </Select>
                     </div>
                     <div><Label className="text-xs">Experience</Label><Input className="mt-1" placeholder="e.g. 5 years" value={newTech.experience} onChange={(e) => setNewTech({ ...newTech, experience: e.target.value })} /></div>
-                    <Button className="w-full rounded-full" onClick={addTechnician}>Add Technician</Button>
+                    <Button className="w-full" onClick={addTechnician}>Add Technician</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -270,8 +359,8 @@ const AdminDashboard = () => {
             <div className="space-y-3">
               {technicians.map((t) => (
                 <div key={t.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                    <UserCheck className="h-5 w-5 text-primary" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                    <UserCheck className="h-5 w-5" />
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-bold">{t.name}</p>
@@ -284,35 +373,129 @@ const AdminDashboard = () => {
           </div>
         )}
 
+        {/* ===== SERVICES ===== */}
         {activeTab === "services" && (
           <div>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-bold">Services & Pricing</h2>
-              <Button size="sm" className="rounded-full" onClick={savePrices}><Edit className="mr-1 h-3.5 w-3.5" /> Save Prices</Button>
+              <h2 className="text-base font-bold">Services ({services.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Service</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Add New Service</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div><Label className="text-xs">Name</Label><Input className="mt-1" placeholder="AC Service" value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} /></div>
+                    <div><Label className="text-xs">Slug (URL)</Label><Input className="mt-1" placeholder="ac-service" value={newService.slug} onChange={(e) => setNewService({ ...newService, slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} /></div>
+                    <div><Label className="text-xs">Starting Price</Label><Input className="mt-1" placeholder="₹299" value={newService.starting_price} onChange={(e) => setNewService({ ...newService, starting_price: e.target.value })} /></div>
+                    <div><Label className="text-xs">Description</Label><Input className="mt-1" placeholder="Short description" value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} /></div>
+                    <div>
+                      <Label className="text-xs">Icon</Label>
+                      <Select value={newService.icon} onValueChange={(v) => setNewService({ ...newService, icon: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {["Snowflake", "Droplets", "Flame", "Zap", "Wrench", "WashingMachine", "GlassWater"].map((i) => (
+                            <SelectItem key={i} value={i}>{i}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button className="w-full" onClick={addService}>Add Service</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
+
             <div className="space-y-4">
-              {defaultServices.map((service) => (
-                <div key={service.id} className="rounded-xl border bg-card p-4 shadow-sm">
-                  <h3 className="mb-3 text-sm font-bold">{service.name}</h3>
-                  <div className="space-y-2">
-                    {service.subServices.map((sub) => (
-                      <div key={sub.id} className="flex items-center justify-between gap-2">
-                        <span className="flex-1 text-xs">{sub.name}</span>
-                        <div className="flex items-center gap-1">
-                          <span className="text-xs text-muted-foreground">₹</span>
-                          <Input
-                            className="h-7 w-20 text-xs"
-                            type="number"
-                            defaultValue={editPrices[service.id]?.[sub.id] ?? sub.price}
-                            onChange={(e) => handlePriceChange(service.id, sub.id, e.target.value)}
-                          />
+              {services.map((svc) => (
+                <div key={svc.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex items-start gap-3">
+                    {svc.image_url ? (
+                      <img src={svc.image_url} alt={svc.name} className="h-14 w-14 rounded-lg object-cover" />
+                    ) : (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-secondary">
+                        <Image className="h-6 w-6 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold">{svc.name}</h3>
+                        <div className="flex gap-1">
+                          <label className="cursor-pointer">
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) updateServiceImage(svc.id, e.target.files[0]); }} />
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-secondary"><Upload className="h-3.5 w-3.5" /></span>
+                          </label>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => deleteService(svc.id)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
                       </div>
+                      <p className="text-xs text-muted-foreground">{svc.starting_price} · {svc.description}</p>
+                    </div>
+                  </div>
+
+                  {/* Sub-services */}
+                  <div className="mt-3 space-y-2">
+                    {subServices.filter((s) => s.service_id === svc.id).map((sub) => (
+                      <div key={sub.id} className="flex items-center gap-2 rounded-lg border p-2">
+                        {sub.image_url ? (
+                          <img src={sub.image_url} alt={sub.name} className="h-10 w-10 rounded object-cover" />
+                        ) : (
+                          <div className="flex h-10 w-10 items-center justify-center rounded bg-muted text-xs">🔧</div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold truncate">{sub.name}</p>
+                          <div className="flex gap-2 mt-1">
+                            <Input
+                              className="h-6 w-16 text-xs"
+                              type="number"
+                              defaultValue={sub.price}
+                              onBlur={(e) => {
+                                const p = Number(e.target.value);
+                                if (p > 0) updateSubServicePrice(sub.id, p, `₹${p.toLocaleString()}`);
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <label className="cursor-pointer">
+                          <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) updateSubServiceImage(sub.id, e.target.files[0]); }} />
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-secondary"><Upload className="h-3 w-3" /></span>
+                        </label>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => deleteSubService(sub.id)}>
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
                     ))}
+                  </div>
+
+                  {/* Add sub-service inline */}
+                  <div className="mt-3 flex gap-2">
+                    <Input
+                      className="h-8 flex-1 text-xs"
+                      placeholder="Sub-service name"
+                      value={newSubService.service_id === svc.id ? newSubService.name : ""}
+                      onChange={(e) => setNewSubService({ ...newSubService, service_id: svc.id, name: e.target.value })}
+                    />
+                    <Input
+                      className="h-8 w-20 text-xs"
+                      type="number"
+                      placeholder="Price"
+                      value={newSubService.service_id === svc.id ? newSubService.price || "" : ""}
+                      onChange={(e) => setNewSubService({ ...newSubService, service_id: svc.id, price: Number(e.target.value), price_label: `₹${e.target.value}` })}
+                    />
+                    <Button size="sm" className="h-8" onClick={addSubService} disabled={newSubService.service_id !== svc.id || !newSubService.name}>
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
               ))}
             </div>
+
+            {uploadingImage && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80">
+                <p className="text-sm font-medium">Uploading image...</p>
+              </div>
+            )}
           </div>
         )}
       </div>
