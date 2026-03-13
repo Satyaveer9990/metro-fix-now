@@ -1,0 +1,277 @@
+import { useState } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import Header from "@/components/Header";
+import BottomNav from "@/components/BottomNav";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, CalendarIcon, MapPin, CheckCircle2, Clock } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { cities } from "@/data/services";
+import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/hooks/use-toast";
+
+const timeSlots = [
+  "09:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
+  "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM",
+  "05:00 PM", "06:00 PM", "07:00 PM",
+];
+
+const BookingPage = () => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const serviceName = searchParams.get("name") || "Service";
+  const serviceSlug = searchParams.get("service") || "";
+  const price = searchParams.get("price") || "0";
+
+  const [step, setStep] = useState(1);
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [date, setDate] = useState<Date>();
+  const [time, setTime] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+
+  const totalSteps = 4;
+
+  const canProceed = () => {
+    switch (step) {
+      case 1: return address.trim().length > 5 && city.length > 0;
+      case 2: return !!date && !!time;
+      case 3: return name.trim().length > 1 && /^[6-9]\d{9}$/.test(phone);
+      default: return true;
+    }
+  };
+
+  const handleConfirm = () => {
+    // Store booking in localStorage for now (will move to Lovable Cloud)
+    const booking = {
+      id: `BK${Date.now()}`,
+      customerName: name,
+      phone,
+      serviceType: serviceSlug,
+      serviceName,
+      address,
+      city,
+      bookingDate: date ? format(date, "yyyy-MM-dd") : "",
+      bookingTime: time,
+      status: "Pending" as const,
+      paymentMethod,
+      price: Number(price),
+      createdAt: new Date().toISOString(),
+    };
+    const existing = JSON.parse(localStorage.getItem("fixkaro_bookings") || "[]");
+    existing.push(booking);
+    localStorage.setItem("fixkaro_bookings", JSON.stringify(existing));
+
+    setStep(5); // confirmation
+    toast({ title: "Booking Confirmed! 🎉", description: `Your ${serviceName} is booked for ${date ? format(date, "PPP") : ""} at ${time}` });
+  };
+
+  return (
+    <div className="min-h-screen pb-20 md:pb-0">
+      <Header />
+
+      {/* Top bar */}
+      <div className="border-b bg-card">
+        <div className="container flex items-center gap-3 py-4">
+          <button onClick={() => (step > 1 && step < 5 ? setStep(step - 1) : navigate(-1))} className="rounded-full p-1.5 hover:bg-secondary">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <h1 className="text-base font-bold">{step === 5 ? "Booking Confirmed" : `Book ${serviceName}`}</h1>
+            {step < 5 && <p className="text-xs text-muted-foreground">Step {step} of {totalSteps}</p>}
+          </div>
+        </div>
+        {/* Progress */}
+        {step < 5 && (
+          <div className="container pb-3">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / totalSteps) * 100}%` }} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="container py-6">
+        <AnimatePresence mode="wait">
+          {/* Step 1 - Location */}
+          {step === 1 && (
+            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <MapPin className="h-4 w-4 text-primary" /> Enter Your Location
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="address" className="text-xs">Full Address</Label>
+                  <Input id="address" placeholder="House no, Street, Landmark" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label className="text-xs">City</Label>
+                  <Select value={city} onValueChange={setCity}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select city" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cities.map((c) => (
+                        <SelectItem key={c} value={c}>{c}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 2 - Date & Time */}
+          {step === 2 && (
+            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <CalendarIcon className="h-4 w-4 text-primary" /> Select Date & Time
+              </div>
+              <div>
+                <Label className="text-xs">Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("mt-1 w-full justify-start text-left font-normal", !date && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {date ? format(date, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={date} onSelect={setDate} disabled={(d) => d < new Date()} initialFocus className="p-3 pointer-events-auto" />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div>
+                <Label className="text-xs">Time Slot</Label>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {timeSlots.map((slot) => (
+                    <button
+                      key={slot}
+                      onClick={() => setTime(slot)}
+                      className={cn(
+                        "rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                        time === slot ? "border-primary bg-primary/10 text-primary" : "hover:bg-secondary"
+                      )}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 3 - Contact */}
+          {step === 3 && (
+            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary" /> Your Details
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="name" className="text-xs">Full Name</Label>
+                  <Input id="name" placeholder="Enter your name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="phone" className="text-xs">Mobile Number</Label>
+                  <Input id="phone" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} className="mt-1" type="tel" />
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 4 - Confirm */}
+          {step === 4 && (
+            <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary" /> Confirm Booking
+              </div>
+              <div className="rounded-xl border bg-card p-4 space-y-3 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">Service</span><span className="font-semibold">{serviceName}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-bold text-primary">₹{price}+</span></div>
+                <div className="border-t pt-2 flex justify-between"><span className="text-muted-foreground">Address</span><span className="text-right max-w-[60%] font-medium">{address}, {city}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date ? format(date, "PPP") : ""}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Time</span><span className="font-medium">{time}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium">{name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span className="font-medium">{phone}</span></div>
+              </div>
+
+              {/* Payment method */}
+              <div>
+                <Label className="text-xs">Payment Method</Label>
+                <div className="mt-2 flex gap-2">
+                  {[
+                    { id: "cash", label: "Cash after service" },
+                    { id: "upi", label: "UPI" },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      onClick={() => setPaymentMethod(pm.id)}
+                      className={cn(
+                        "flex-1 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors",
+                        paymentMethod === pm.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-secondary"
+                      )}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 5 - Confirmation */}
+          {step === 5 && (
+            <motion.div key="step5" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-10 text-center">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success/10">
+                <CheckCircle2 className="h-10 w-10 text-success" />
+              </div>
+              <h2 className="mt-4 text-xl font-bold">Booking Confirmed!</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Your {serviceName} has been booked for{" "}
+                <span className="font-semibold text-foreground">{date ? format(date, "PPP") : ""}</span> at{" "}
+                <span className="font-semibold text-foreground">{time}</span>
+              </p>
+              <div className="mt-2 flex items-center gap-1.5 text-sm text-primary">
+                <Clock className="h-4 w-4" />
+                Estimated arrival: 30-60 minutes
+              </div>
+              <div className="mt-6 flex gap-3">
+                <Button variant="outline" onClick={() => navigate("/bookings")}>View Bookings</Button>
+                <Button onClick={() => navigate("/")}>Back to Home</Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Navigation buttons */}
+        {step < 5 && (
+          <div className="mt-8">
+            {step < 4 ? (
+              <Button className="w-full rounded-full" size="lg" disabled={!canProceed()} onClick={() => setStep(step + 1)}>
+                Continue
+              </Button>
+            ) : (
+              <Button className="w-full rounded-full" size="lg" onClick={handleConfirm}>
+                Confirm & Book
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <BottomNav />
+    </div>
+  );
+};
+
+export default BookingPage;

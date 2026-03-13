@@ -1,0 +1,160 @@
+import { useParams } from "react-router-dom";
+import Header from "@/components/Header";
+import BottomNav from "@/components/BottomNav";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
+import { motion } from "framer-motion";
+
+interface CityServiceConfig {
+  title: string;
+  description: string;
+  h1: string;
+  services: { name: string; price: string; slug: string; subId: string }[];
+}
+
+const cityServiceMap: Record<string, CityServiceConfig> = {
+  "ac-repair-in-delhi": {
+    title: "AC Repair Service in Delhi | FixKaro - Starting ₹299",
+    description: "Best AC repair service in Delhi. Split AC, Window AC service, gas refill & installation. Verified technicians with 90-day warranty.",
+    h1: "AC Repair Service in Delhi",
+    services: [
+      { name: "Split AC Service", price: "₹299", slug: "ac-service", subId: "split-ac-service" },
+      { name: "Window AC Service", price: "₹349", slug: "ac-service", subId: "window-ac-service" },
+      { name: "AC Gas Refill", price: "₹2,200+", slug: "ac-service", subId: "ac-gas-refill" },
+      { name: "AC Repair", price: "₹399+", slug: "ac-service", subId: "ac-repair" },
+    ],
+  },
+  "plumber-in-gurgaon": {
+    title: "Plumber in Gurgaon | FixKaro - Starting ₹149",
+    description: "Expert plumbing services in Gurgaon. Tap repair, toilet repair, pipe leakage & drainage cleaning.",
+    h1: "Plumber Service in Gurgaon",
+    services: [
+      { name: "Tap Repair/Replace", price: "₹149+", slug: "plumber", subId: "tap-repair" },
+      { name: "Toilet Repair", price: "₹249+", slug: "plumber", subId: "toilet-repair" },
+      { name: "Pipe Leakage", price: "₹199+", slug: "plumber", subId: "pipe-leakage" },
+      { name: "Drainage Cleaning", price: "₹349+", slug: "plumber", subId: "drainage" },
+    ],
+  },
+  "electrician-in-noida": {
+    title: "Electrician in Noida | FixKaro - Starting ₹149",
+    description: "Certified electricians in Noida for wiring, fan installation, switch repair & MCB issues.",
+    h1: "Electrician Service in Noida",
+    services: [
+      { name: "Fan Installation", price: "₹249", slug: "electrician", subId: "fan-install" },
+      { name: "Switchboard Repair", price: "₹149+", slug: "electrician", subId: "switchboard" },
+      { name: "Wiring Work", price: "₹299+", slug: "electrician", subId: "wiring" },
+      { name: "MCB/Fuse Repair", price: "₹199+", slug: "electrician", subId: "mcb-repair" },
+    ],
+  },
+  "geyser-repair-in-ghaziabad": {
+    title: "Geyser Repair in Ghaziabad | FixKaro - Starting ₹299",
+    description: "Professional geyser repair & installation in Ghaziabad. Quick 30-min arrival with warranty.",
+    h1: "Geyser Repair Service in Ghaziabad",
+    services: [
+      { name: "Geyser Repair", price: "₹299+", slug: "geyser-service", subId: "geyser-repair" },
+      { name: "Geyser Installation", price: "₹499+", slug: "geyser-service", subId: "geyser-installation" },
+      { name: "Geyser Uninstallation", price: "₹299", slug: "geyser-service", subId: "geyser-uninstallation" },
+    ],
+  },
+};
+
+const CityServicePage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const config = slug ? cityServiceMap[slug] : null;
+
+  if (!config) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-muted-foreground">Page not found</p>
+      </div>
+    );
+  }
+
+  // Update document title for SEO
+  if (typeof document !== "undefined") {
+    document.title = config.title;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute("content", config.description);
+  }
+
+  return (
+    <div className="min-h-screen pb-20 md:pb-0">
+      <Header />
+
+      {/* Hero */}
+      <section className="bg-gradient-to-br from-primary/10 via-background to-primary/5 px-4 py-10">
+        <div className="container">
+          <h1 className="text-2xl font-extrabold md:text-4xl">{config.h1}</h1>
+          <p className="mt-2 text-sm text-muted-foreground md:text-base">{config.description}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {[
+              { icon: Shield, text: "Verified Professionals" },
+              { icon: Clock, text: "30-60 min Arrival" },
+              { icon: Star, text: "90-Day Warranty" },
+            ].map((b) => (
+              <div key={b.text} className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-sm">
+                <b.icon className="h-3.5 w-3.5 text-primary" />
+                {b.text}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Services */}
+      <section className="container py-8">
+        <h2 className="mb-4 text-lg font-bold">Available Services</h2>
+        <div className="space-y-3">
+          {config.services.map((s, i) => (
+            <motion.div
+              key={s.subId}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.06 }}
+              className="flex items-center justify-between rounded-xl border bg-card p-4 shadow-sm"
+            >
+              <div>
+                <h3 className="text-sm font-semibold">{s.name}</h3>
+                <p className="mt-0.5 text-sm font-bold text-primary">{s.price}</p>
+              </div>
+              <Button
+                size="sm"
+                className="rounded-full"
+                onClick={() => navigate(`/book?service=${s.slug}&sub=${s.subId}&name=${encodeURIComponent(s.name)}&price=${s.price.replace(/[₹,+]/g, "")}`)}
+              >
+                Book Now
+              </Button>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* Trust section */}
+      <section className="bg-secondary/50 px-4 py-8">
+        <div className="container">
+          <h2 className="mb-4 text-lg font-bold">Why Choose FixKaro?</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { icon: CheckCircle2, title: "Verified Experts", desc: "Background checked & trained" },
+              { icon: Clock, title: "Quick Response", desc: "30-60 minute arrival time" },
+              { icon: Shield, title: "Service Warranty", desc: "90-day warranty on all work" },
+              { icon: Phone, title: "24/7 Support", desc: "Call us anytime for help" },
+            ].map((f) => (
+              <div key={f.title} className="rounded-xl bg-card p-4 text-center shadow-sm">
+                <f.icon className="mx-auto h-6 w-6 text-primary" />
+                <h3 className="mt-2 text-xs font-bold">{f.title}</h3>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <BottomNav />
+    </div>
+  );
+};
+
+export default CityServicePage;
