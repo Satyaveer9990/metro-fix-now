@@ -60,12 +60,26 @@ const cityServiceMap: Record<string, CityServiceConfig> = {
   },
 };
 
+const getRelatedSearches = (serviceName: string, area: string, city: string) => [
+  `${serviceName.toLowerCase()} near me`,
+  `${serviceName.toLowerCase()} in ${area}`,
+  `best ${serviceName.toLowerCase()} ${city}`,
+  `${serviceName.toLowerCase()} ${area} ${city} price`,
+  `cheap ${serviceName.toLowerCase()} in ${area}`,
+  `${serviceName.toLowerCase()} ${city} contact number`,
+  `24/7 ${serviceName.toLowerCase()} ${area}`,
+  `emergency ${serviceName.toLowerCase()} near ${area}`,
+  `${serviceName.toLowerCase()} cost in ${city}`,
+  `affordable ${serviceName.toLowerCase()} ${area} ${city}`,
+];
+
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // Try static city map first, then dynamic Gurgaon area pages
+  // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
+  let relatedSearches: string[] = [];
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
@@ -78,6 +92,7 @@ const CityServicePage = () => {
         h1: `${service.serviceName} in ${area}, ${cityName}`,
         services: service.subServices,
       };
+      relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
     }
   }
 
