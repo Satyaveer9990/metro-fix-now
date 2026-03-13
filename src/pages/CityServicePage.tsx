@@ -184,6 +184,23 @@ const CityServicePage = () => {
         </div>
       </section>
 
+      {/* Related Searches */}
+      {relatedSearches.length > 0 && (
+        <section className="container py-8">
+          <h2 className="mb-4 text-lg font-bold">Related Searches</h2>
+          <div className="flex flex-wrap gap-2">
+            {relatedSearches.map((term) => (
+              <span
+                key={term}
+                className="rounded-full border bg-muted px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                {term}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       <BottomNav />
     </div>
   );
