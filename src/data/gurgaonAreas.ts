@@ -135,17 +135,10 @@ export function buildAreaPageSlug(servicePrefix: string, area: string): string {
 
 /** Lookup config from a slug like "ac-service-in-sector-46-gurgaon" or "ac-service-in-rohini-sector-1-delhi" */
 export function resolveAreaPage(slug: string) {
-  const cities: { suffix: string; city: string; areas: string[] }[] = [
+  const cities = [
     { suffix: "-gurgaon", city: "Gurgaon", areas: gurgaonAreas },
+    { suffix: "-delhi", city: "Delhi", areas: delhiAreas },
   ];
-
-  // Lazy-load Delhi areas to keep this file light
-  try {
-    const { delhiAreas } = require("@/data/delhiAreas");
-    cities.push({ suffix: "-delhi", city: "Delhi", areas: delhiAreas });
-  } catch {
-    // Delhi module not available
-  }
 
   for (const svc of areaServices) {
     const prefix = `${svc.urlPrefix}-in-`;
