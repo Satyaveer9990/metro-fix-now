@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
 import { motion } from "framer-motion";
+import { resolveAreaPage } from "@/data/gurgaonAreas";
 
 interface CityServiceConfig {
   title: string;
@@ -62,7 +63,22 @@ const cityServiceMap: Record<string, CityServiceConfig> = {
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const config = slug ? cityServiceMap[slug] : null;
+
+  // Try static city map first, then dynamic Gurgaon area pages
+  let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
+
+  if (!config && slug) {
+    const areaResult = resolveAreaPage(slug);
+    if (areaResult) {
+      const { service, area } = areaResult;
+      config = {
+        title: `${service.serviceName} in ${area}, Gurgaon | FixKaro`,
+        description: `Best ${service.serviceName.toLowerCase()} in ${area}, Gurgaon. Verified technicians, 90-day warranty & 30-min arrival. Book now!`,
+        h1: `${service.serviceName} in ${area}, Gurgaon`,
+        services: service.subServices,
+      };
+    }
+  }
 
   if (!config) {
     return (
