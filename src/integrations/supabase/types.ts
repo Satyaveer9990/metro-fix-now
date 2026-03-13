@@ -14,6 +14,89 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_services: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          image_url: string | null
+          name: string
+          slug: string
+          starting_price: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          image_url?: string | null
+          name: string
+          slug: string
+          starting_price?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          slug?: string
+          starting_price?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      admin_sub_services: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          name: string
+          price: number
+          price_label: string
+          rating: number | null
+          review_count: string | null
+          service_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          name: string
+          price?: number
+          price_label?: string
+          rating?: number | null
+          review_count?: string | null
+          service_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          price?: number
+          price_label?: string
+          rating?: number | null
+          review_count?: string | null
+          service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_sub_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "admin_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           address: string
