@@ -133,15 +133,30 @@ export function buildAreaPageSlug(servicePrefix: string, area: string): string {
   return `${servicePrefix}-in-${areaToSlug(area)}-gurgaon`;
 }
 
-/** Lookup config from a slug like "ac-service-in-sector-46-gurgaon" */
+/** Lookup config from a slug like "ac-service-in-sector-46-gurgaon" or "ac-service-in-rohini-sector-1-delhi" */
 export function resolveAreaPage(slug: string) {
+  const cities: { suffix: string; city: string; areas: string[] }[] = [
+    { suffix: "-gurgaon", city: "Gurgaon", areas: gurgaonAreas },
+  ];
+
+  // Lazy-load Delhi areas to keep this file light
+  try {
+    const { delhiAreas } = require("@/data/delhiAreas");
+    cities.push({ suffix: "-delhi", city: "Delhi", areas: delhiAreas });
+  } catch {
+    // Delhi module not available
+  }
+
   for (const svc of areaServices) {
     const prefix = `${svc.urlPrefix}-in-`;
-    if (slug.startsWith(prefix) && slug.endsWith("-gurgaon")) {
-      const areaSlug = slug.slice(prefix.length, slug.length - "-gurgaon".length);
-      const area = gurgaonAreas.find((a) => areaToSlug(a) === areaSlug);
-      if (area) {
-        return { service: svc, area, areaSlug };
+    if (!slug.startsWith(prefix)) continue;
+    for (const { suffix, city, areas } of cities) {
+      if (slug.endsWith(suffix)) {
+        const areaSlug = slug.slice(prefix.length, slug.length - suffix.length);
+        const area = areas.find((a) => areaToSlug(a) === areaSlug);
+        if (area) {
+          return { service: svc, area, areaSlug, city };
+        }
       }
     }
   }
