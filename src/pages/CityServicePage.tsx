@@ -70,11 +70,12 @@ const CityServicePage = () => {
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
     if (areaResult) {
-      const { service, area } = areaResult;
+      const { service, area, city } = areaResult;
+      const cityName = city || "Gurgaon";
       config = {
-        title: `${service.serviceName} in ${area}, Gurgaon | FixKaro`,
-        description: `Best ${service.serviceName.toLowerCase()} in ${area}, Gurgaon. Verified technicians, 90-day warranty & 30-min arrival. Book now!`,
-        h1: `${service.serviceName} in ${area}, Gurgaon`,
+        title: `${service.serviceName} in ${area}, ${cityName} | FixKaro`,
+        description: `Best ${service.serviceName.toLowerCase()} in ${area}, ${cityName}. Verified technicians, 90-day warranty & 30-min arrival. Book now!`,
+        h1: `${service.serviceName} in ${area}, ${cityName}`,
         services: service.subServices,
       };
     }
