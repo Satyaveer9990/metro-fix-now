@@ -139,6 +139,7 @@ export function resolveAreaPage(slug: string) {
   const cities = [
     { suffix: "-gurgaon", city: "Gurgaon", areas: gurgaonAreas },
     { suffix: "-delhi", city: "Delhi", areas: delhiAreas },
+    { suffix: "-faridabad", city: "Faridabad", areas: faridabadAreas },
   ];
 
   for (const svc of areaServices) {
