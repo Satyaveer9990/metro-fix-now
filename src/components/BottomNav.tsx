@@ -21,7 +21,7 @@ const BottomNav = () => {
               key={tab.path}
               onClick={() => navigate(tab.path)}
               className={`flex flex-col items-center gap-0.5 px-4 py-1 transition-colors ${
-                active ? "text-hero-foreground" : "text-hero-foreground/60"
+                active ? "text-[hsl(var(--hero))]" : "text-muted-foreground"
               }`}
             >
               <tab.icon className="h-5 w-5" />
