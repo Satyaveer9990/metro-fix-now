@@ -1,8 +1,22 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Clock, Shield, Star, Search } from "lucide-react";
+import { Clock, Shield, Star, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { services } from "@/data/services";
+import { useNavigate } from "react-router-dom";
 
 const HeroBanner = () => {
+  const [query, setQuery] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const navigate = useNavigate();
+
+  const filtered = query.trim()
+    ? services.filter((s) =>
+        s.name.toLowerCase().includes(query.toLowerCase()) ||
+        s.subServices.some((sub) => sub.name.toLowerCase().includes(query.toLowerCase()))
+      )
+    : [];
+
   return (
     <section className="relative overflow-hidden bg-hero px-4 py-8 md:py-14">
       <div className="container">
@@ -11,9 +25,37 @@ const HeroBanner = () => {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground md:h-5 md:w-5" />
           <Input
             placeholder="Search for 'AC Repair', 'Plumber'..."
-            className="h-11 rounded-xl border-0 bg-white pl-10 pr-4 text-xs text-foreground shadow-sm sm:h-12 sm:text-sm md:h-14 md:pl-12 md:text-base"
-            readOnly
+            className="h-11 rounded-xl border-0 bg-white pl-10 pr-10 text-xs text-foreground shadow-sm sm:h-12 sm:text-sm md:h-14 md:pl-12 md:text-base"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setShowResults(true); }}
+            onFocus={() => setShowResults(true)}
           />
+          {query && (
+            <button onClick={() => { setQuery(""); setShowResults(false); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          {showResults && query.trim() && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl bg-card border shadow-lg max-h-60 overflow-y-auto">
+              {filtered.length > 0 ? (
+                filtered.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => { navigate(`/service/${s.slug}`); setShowResults(false); setQuery(""); }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-foreground hover:bg-secondary transition-colors"
+                  >
+                    <s.icon className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <div className="font-medium">{s.name}</div>
+                      <div className="text-xs text-muted-foreground">{s.startingPrice} onwards</div>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="px-4 py-3 text-sm text-muted-foreground">No services found</div>
+              )}
+            </div>
+          )}
         </div>
 
         <motion.div
