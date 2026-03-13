@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { services } from "@/data/services";
+import { useServices } from "@/hooks/useServices";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,12 @@ import { motion } from "framer-motion";
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { services, loading } = useServices();
   const service = services.find((s) => s.slug === slug);
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
+  }
 
   if (!service) {
     return (
@@ -29,20 +34,15 @@ const ServiceDetail = () => {
           <button onClick={() => navigate(-1)} className="rounded-full p-1.5 hover:bg-secondary">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-              <service.icon className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold">{service.name}</h1>
-              <p className="text-xs text-muted-foreground">{service.description}</p>
-            </div>
+          <div>
+            <h1 className="text-lg font-bold">{service.name}</h1>
+            <p className="text-xs text-muted-foreground">{service.description}</p>
           </div>
         </div>
       </div>
 
       {/* Trust badges */}
-      <div className="border-b bg-secondary/30">
+      <div className="border-b bg-secondary/50">
         <div className="container flex gap-4 overflow-x-auto py-3 text-xs">
           {[
             { icon: Shield, text: "Verified Pros" },
@@ -50,48 +50,67 @@ const ServiceDetail = () => {
             { icon: Star, text: "4.8★ rated" },
           ].map((b) => (
             <div key={b.text} className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-              <b.icon className="h-3.5 w-3.5 text-primary" />
+              <b.icon className="h-3.5 w-3.5 text-foreground" />
               <span>{b.text}</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Sub-services list */}
+      {/* Sub-services list — Urban Company style */}
       <div className="container py-6">
-        <h2 className="mb-4 text-base font-bold">Choose a Service</h2>
-        <div className="flex flex-col gap-3">
+        <h2 className="mb-4 text-base font-bold">Services</h2>
+        <div className="flex flex-col divide-y">
           {service.subServices.map((sub, i) => (
             <motion.div
               key={sub.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="flex items-center justify-between rounded-xl border bg-card p-4 shadow-sm"
+              transition={{ delay: i * 0.04 }}
+              className="flex items-center gap-4 py-4"
             >
-              <div className="flex-1">
-                <h3 className="text-sm font-semibold">{sub.name}</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">{sub.description}</p>
-                <p className="mt-1.5 text-sm font-bold text-primary">{sub.priceLabel}</p>
+              {/* Image thumbnail */}
+              {sub.image_url ? (
+                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                  <img src={sub.image_url} alt={sub.name} className="h-full w-full object-cover" />
+                </div>
+              ) : (
+                <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  <span className="text-2xl text-muted-foreground">🔧</span>
+                </div>
+              )}
+
+              {/* Details */}
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-semibold leading-tight">{sub.name}</h3>
+                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Star className="h-3 w-3 fill-foreground text-foreground" />
+                  <span>{sub.rating || "4.77"}</span>
+                  <span>({sub.review_count || "2M"})</span>
+                </div>
+                <p className="mt-1 text-sm font-bold">{sub.price_label}</p>
               </div>
+
+              {/* Add button */}
               <Button
+                variant="outline"
                 size="sm"
-                className="ml-4 shrink-0 rounded-full"
+                className="shrink-0 rounded-lg border-foreground/20 font-medium"
                 onClick={() =>
                   navigate(`/book?service=${service.slug}&sub=${sub.id}&name=${encodeURIComponent(sub.name)}&price=${sub.price}`)
                 }
               >
-                Book Now
+                Add
               </Button>
             </motion.div>
           ))}
         </div>
       </div>
 
-      {/* Warranty notice */}
+      {/* Warranty */}
       <div className="container pb-6">
-        <div className="flex items-center gap-3 rounded-xl bg-primary/5 p-4">
-          <Shield className="h-8 w-8 text-primary" />
+        <div className="flex items-center gap-3 rounded-xl bg-secondary p-4">
+          <Shield className="h-8 w-8 text-foreground" />
           <div>
             <p className="text-sm font-bold">90-Day Service Warranty</p>
             <p className="text-xs text-muted-foreground">
