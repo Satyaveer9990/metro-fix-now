@@ -70,7 +70,39 @@ const delhiAreas = [
   "Geeta Colony","Shastri Park","Usmanpur","Kashmere Gate Extension","Tis Hazari","Azad Market","Pusa Road","Rajendra Place","East Patel Nagar","West Patel Nagar",
 ];
 
-const servicePrefixes = [
+const faridabadAreas = [
+  "Sector 1","Sector 2","Sector 3","Sector 4","Sector 5","Sector 6","Sector 7","Sector 8","Sector 9","Sector 10",
+  "Sector 11","Sector 12","Sector 14","Sector 15","Sector 15A","Sector 16","Sector 16A","Sector 17","Sector 18","Sector 19",
+  "Sector 20A","Sector 21A","Sector 21B","Sector 21C","Sector 21D","Sector 22","Sector 23","Sector 24","Sector 25","Sector 27A",
+  "Sector 27B","Sector 28","Sector 29","Sector 30","Sector 31","Sector 32","Sector 33","Sector 34","Sector 35","Sector 37",
+  "Sector 39","Sector 40","Sector 41","Sector 42","Sector 43","Sector 44","Sector 45","Sector 46","Sector 47","Sector 48",
+  "Sector 49","Sector 50","Sector 51","Sector 52","Sector 53","Sector 54","Sector 55","Sector 56","Sector 57","Sector 58",
+  "Sector 59","Sector 60","Sector 61","Sector 62","Sector 63","Sector 64","Sector 65","Sector 66","Sector 67","Sector 68",
+  "Sector 69","Sector 70","Sector 71","Sector 72","Sector 73","Sector 74","Sector 75","Sector 76","Sector 77","Sector 78",
+  "Sector 79","Sector 80","Sector 81","Sector 82","Sector 83","Sector 84","Sector 85","Sector 86","Sector 87","Sector 88",
+  "Sector 89","Sector 90","Sector 91","Sector 92","Sector 93","Sector 94","Sector 95","Sector 96","Sector 97","Sector 98",
+  "NIT 1","NIT 2","NIT 3","NIT 4","NIT 5",
+  "Ballabgarh","Chawla Colony","Jawahar Colony","Nehru Colony","Dabua Colony",
+  "Dabua Extension","Parvatiya Colony","Saran","SGM Nagar","AC Nagar",
+  "Mujesar","Ajronda","Ajronda Extension","Green Field Colony","Greenfield Extension",
+  "Surajkund","Surajkund Road","Anangpur","Ankhir","Badhkal",
+  "Badhkal Extension","Palla","Sarai","Sehatpur","Lakarpur",
+  "Dayal Bagh","Shiv Durga Vihar","Ashoka Enclave","Ashoka Enclave Part 1","Ashoka Enclave Part 2","Ashoka Enclave Part 3",
+  "Charmwood Village","Eros Garden","Rosewood City","Omaxe Heights","Omaxe World Street",
+  "SPR Imperial Estate","RPS Savana","RPS City",
+  "BPTP Parklands","BPTP Princess Park","BPTP Elite Floors",
+  "Puri Aman Vilas","Puri Pranayam","Greater Faridabad","Neharpar",
+  "Tigaon","Tilpat","Fatehpur Billoch","Bhanakpur","Nangla Gujran","Nangla Enclave",
+  "Gharora","Mohna","Manjhawali","Dheeraj Nagar",
+  "Bharat Colony","Indra Colony","Sanjay Colony","Gandhi Colony","Krishna Colony","Rajiv Colony","Prem Nagar",
+  "Lakkarpur Extension","Kheri Kalan","Kheri Khurd","Gopi Colony","Tikawali",
+  "Sector 2C","Sector 2D","Sector 21E",
+  "Sector 75A","Sector 76A","Sector 77A","Sector 78A","Sector 79B","Sector 81A","Sector 82A","Sector 83A",
+  "Sector 84A","Sector 85A","Sector 86A","Sector 87A","Sector 88A","Sector 88B","Sector 89A","Sector 89B",
+  "Sector 90A","Sector 91A","Sector 92A","Sector 93A","Sector 94A","Sector 95A","Sector 96A",
+];
+
+
   "ac-service", "refrigerator-repair", "geyser-service",
   "electrician", "plumber", "washing-machine-repair", "ro-water-purifier",
 ];
