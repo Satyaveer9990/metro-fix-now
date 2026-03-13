@@ -4,14 +4,15 @@ import BottomNav from "@/components/BottomNav";
 import { Badge } from "@/components/ui/badge";
 import { CalendarCheck, Clock, User } from "lucide-react";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
 
 interface BookingItem {
   id: string;
-  serviceName: string;
-  bookingDate: string;
-  bookingTime: string;
+  service_name: string;
+  booking_date: string;
+  booking_time: string;
   status: string;
-  technicianName?: string;
+  technician_name: string | null;
   city: string;
   address: string;
 }
@@ -24,10 +25,18 @@ const statusColor: Record<string, string> = {
 
 const MyBookings = () => {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem("fixkaro_bookings") || "[]");
-    setBookings(stored.reverse());
+    const fetchBookings = async () => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id, service_name, booking_date, booking_time, status, technician_name, city, address")
+        .order("created_at", { ascending: false });
+      if (!error && data) setBookings(data);
+      setLoading(false);
+    };
+    fetchBookings();
   }, []);
 
   return (
@@ -36,7 +45,9 @@ const MyBookings = () => {
       <div className="container py-6">
         <h1 className="mb-5 text-xl font-bold">My Bookings</h1>
 
-        {bookings.length === 0 ? (
+        {loading ? (
+          <div className="py-16 text-center text-sm text-muted-foreground">Loading...</div>
+        ) : bookings.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
             <CalendarCheck className="h-16 w-16 text-muted-foreground/30" />
             <p className="mt-4 text-sm text-muted-foreground">No bookings yet. Book a service to get started!</p>
@@ -52,7 +63,7 @@ const MyBookings = () => {
                 className="rounded-xl border bg-card p-4 shadow-sm"
               >
                 <div className="flex items-start justify-between">
-                  <h3 className="text-sm font-bold">{b.serviceName}</h3>
+                  <h3 className="text-sm font-bold">{b.service_name}</h3>
                   <Badge variant="outline" className={statusColor[b.status] || ""}>
                     {b.status}
                   </Badge>
@@ -60,16 +71,16 @@ const MyBookings = () => {
                 <div className="mt-3 space-y-1.5 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <CalendarCheck className="h-3.5 w-3.5" />
-                    {b.bookingDate} at {b.bookingTime}
+                    {b.booking_date} at {b.booking_time}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5" />
                     {b.city} · {b.address}
                   </div>
-                  {b.technicianName && (
+                  {b.technician_name && (
                     <div className="flex items-center gap-1.5">
                       <User className="h-3.5 w-3.5" />
-                      Technician: <span className="font-medium text-foreground">{b.technicianName}</span>
+                      Technician: <span className="font-medium text-foreground">{b.technician_name}</span>
                     </div>
                   )}
                 </div>

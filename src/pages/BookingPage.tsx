@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { cities } from "@/data/services";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const timeSlots = [
   "09:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
@@ -38,6 +39,7 @@ const BookingPage = () => {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [loading, setLoading] = useState(false);
 
   const totalSteps = 4;
 
@@ -50,29 +52,32 @@ const BookingPage = () => {
     }
   };
 
-  const handleConfirm = () => {
-    // Store booking in localStorage for now (will move to Lovable Cloud)
-    const booking = {
-      id: `BK${Date.now()}`,
-      customerName: name,
-      phone,
-      serviceType: serviceSlug,
-      serviceName,
-      address,
-      city,
-      bookingDate: date ? format(date, "yyyy-MM-dd") : "",
-      bookingTime: time,
-      status: "Pending" as const,
-      paymentMethod,
-      price: Number(price),
-      createdAt: new Date().toISOString(),
-    };
-    const existing = JSON.parse(localStorage.getItem("fixkaro_bookings") || "[]");
-    existing.push(booking);
-    localStorage.setItem("fixkaro_bookings", JSON.stringify(existing));
+  const handleConfirm = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("bookings").insert({
+        customer_name: name,
+        phone,
+        service_type: serviceSlug,
+        service_name: serviceName,
+        address,
+        city,
+        booking_date: date ? format(date, "yyyy-MM-dd") : "",
+        booking_time: time,
+        payment_method: paymentMethod,
+        price: Number(price),
+      });
 
-    setStep(5); // confirmation
-    toast({ title: "Booking Confirmed! 🎉", description: `Your ${serviceName} is booked for ${date ? format(date, "PPP") : ""} at ${time}` });
+      if (error) throw error;
+
+      setStep(5);
+      toast({ title: "Booking Confirmed! 🎉", description: `Your ${serviceName} is booked for ${date ? format(date, "PPP") : ""} at ${time}` });
+    } catch (err) {
+      console.error(err);
+      toast({ title: "Booking failed", description: "Please try again", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -90,7 +95,6 @@ const BookingPage = () => {
             {step < 5 && <p className="text-xs text-muted-foreground">Step {step} of {totalSteps}</p>}
           </div>
         </div>
-        {/* Progress */}
         {step < 5 && (
           <div className="container pb-3">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -102,7 +106,6 @@ const BookingPage = () => {
 
       <div className="container py-6">
         <AnimatePresence mode="wait">
-          {/* Step 1 - Location */}
           {step === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
@@ -116,13 +119,9 @@ const BookingPage = () => {
                 <div>
                   <Label className="text-xs">City</Label>
                   <Select value={city} onValueChange={setCity}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select city" />
-                    </SelectTrigger>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select city" /></SelectTrigger>
                     <SelectContent>
-                      {cities.map((c) => (
-                        <SelectItem key={c} value={c}>{c}</SelectItem>
-                      ))}
+                      {cities.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -130,7 +129,6 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {/* Step 2 - Date & Time */}
           {step === 2 && (
             <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
@@ -170,7 +168,6 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {/* Step 3 - Contact */}
           {step === 3 && (
             <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
@@ -189,7 +186,6 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {/* Step 4 - Confirm */}
           {step === 4 && (
             <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
@@ -204,8 +200,6 @@ const BookingPage = () => {
                 <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium">{name}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span className="font-medium">{phone}</span></div>
               </div>
-
-              {/* Payment method */}
               <div>
                 <Label className="text-xs">Payment Method</Label>
                 <div className="mt-2 flex gap-2">
@@ -229,7 +223,6 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {/* Step 5 - Confirmation */}
           {step === 5 && (
             <motion.div key="step5" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-10 text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success/10">
@@ -253,7 +246,6 @@ const BookingPage = () => {
           )}
         </AnimatePresence>
 
-        {/* Navigation buttons */}
         {step < 5 && (
           <div className="mt-8">
             {step < 4 ? (
@@ -261,8 +253,8 @@ const BookingPage = () => {
                 Continue
               </Button>
             ) : (
-              <Button className="w-full rounded-full" size="lg" onClick={handleConfirm}>
-                Confirm & Book
+              <Button className="w-full rounded-full" size="lg" onClick={handleConfirm} disabled={loading}>
+                {loading ? "Booking..." : "Confirm & Book"}
               </Button>
             )}
           </div>

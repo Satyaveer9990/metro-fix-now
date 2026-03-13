@@ -9,20 +9,21 @@ import { Label } from "@/components/ui/label";
 import { LogOut, Trash2, UserCheck, Edit, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { services as defaultServices, cities } from "@/data/services";
+import { supabase } from "@/integrations/supabase/client";
 
 interface BookingItem {
   id: string;
-  customerName: string;
+  customer_name: string;
   phone: string;
-  serviceType: string;
-  serviceName: string;
+  service_type: string;
+  service_name: string;
   address: string;
   city: string;
-  bookingDate: string;
-  bookingTime: string;
+  booking_date: string;
+  booking_time: string;
   status: string;
-  technicianName?: string;
-  price?: number;
+  technician_name: string | null;
+  price: number | null;
 }
 
 interface Technician {
@@ -31,14 +32,8 @@ interface Technician {
   phone: string;
   skill: string;
   city: string;
-  experience: string;
+  experience: string | null;
 }
-
-const defaultTechnicians: Technician[] = [
-  { id: "T1", name: "Manoj Kumar", phone: "9876543210", skill: "AC", city: "Delhi", experience: "5 years" },
-  { id: "T2", name: "Suresh Yadav", phone: "9876543211", skill: "Plumber", city: "Noida", experience: "3 years" },
-  { id: "T3", name: "Ravi Singh", phone: "9876543212", skill: "Electrician", city: "Gurgaon", experience: "7 years" },
-];
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -48,48 +43,98 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services">("bookings");
   const [editPrices, setEditPrices] = useState<Record<string, Record<string, number>>>({});
-
-  // New technician form
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (sessionStorage.getItem("fixkaro_admin") !== "true") {
       navigate("/admin");
       return;
     }
-    setBookings(JSON.parse(localStorage.getItem("fixkaro_bookings") || "[]"));
-    setTechnicians(JSON.parse(localStorage.getItem("fixkaro_technicians") || JSON.stringify(defaultTechnicians)));
+    fetchData();
   }, [navigate]);
 
-  const updateBookingStatus = (id: string, status: string) => {
-    const updated = bookings.map((b) => (b.id === id ? { ...b, status } : b));
-    setBookings(updated);
-    localStorage.setItem("fixkaro_bookings", JSON.stringify(updated));
-    toast({ title: `Booking ${id} updated to ${status}` });
+  const fetchData = async () => {
+    setLoading(true);
+    const [bookingsRes, techRes, pricesRes] = await Promise.all([
+      supabase.from("bookings").select("*").order("created_at", { ascending: false }),
+      supabase.from("technicians").select("*").order("created_at", { ascending: false }),
+      supabase.from("service_prices").select("*"),
+    ]);
+    if (bookingsRes.data) setBookings(bookingsRes.data);
+    if (techRes.data) setTechnicians(techRes.data);
+    if (pricesRes.data) {
+      const priceMap: Record<string, Record<string, number>> = {};
+      pricesRes.data.forEach((p) => {
+        if (!priceMap[p.service_id]) priceMap[p.service_id] = {};
+        priceMap[p.service_id][p.sub_service_id] = p.price;
+      });
+      setEditPrices(priceMap);
+    }
+    setLoading(false);
   };
 
-  const assignTechnician = (bookingId: string, techName: string) => {
-    const updated = bookings.map((b) => (b.id === bookingId ? { ...b, technicianName: techName, status: "Assigned" } : b));
-    setBookings(updated);
-    localStorage.setItem("fixkaro_bookings", JSON.stringify(updated));
-    toast({ title: `Technician ${techName} assigned` });
+  const updateBookingStatus = async (id: string, status: string) => {
+    const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+    if (!error) {
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
+      toast({ title: `Booking updated to ${status}` });
+    }
   };
 
-  const deleteBooking = (id: string) => {
-    const updated = bookings.filter((b) => b.id !== id);
-    setBookings(updated);
-    localStorage.setItem("fixkaro_bookings", JSON.stringify(updated));
-    toast({ title: "Booking deleted" });
+  const assignTechnician = async (bookingId: string, techName: string) => {
+    const { error } = await supabase.from("bookings").update({ technician_name: techName, status: "Assigned" }).eq("id", bookingId);
+    if (!error) {
+      setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, technician_name: techName, status: "Assigned" } : b)));
+      toast({ title: `Technician ${techName} assigned` });
+    }
   };
 
-  const addTechnician = () => {
+  const deleteBooking = async (id: string) => {
+    const { error } = await supabase.from("bookings").delete().eq("id", id);
+    if (!error) {
+      setBookings((prev) => prev.filter((b) => b.id !== id));
+      toast({ title: "Booking deleted" });
+    }
+  };
+
+  const addTechnician = async () => {
     if (!newTech.name || !newTech.phone || !newTech.skill || !newTech.city) return;
-    const tech: Technician = { ...newTech, id: `T${Date.now()}` };
-    const updated = [...technicians, tech];
-    setTechnicians(updated);
-    localStorage.setItem("fixkaro_technicians", JSON.stringify(updated));
-    setNewTech({ name: "", phone: "", skill: "", city: "", experience: "" });
-    toast({ title: "Technician added" });
+    const { data, error } = await supabase.from("technicians").insert({
+      name: newTech.name,
+      phone: newTech.phone,
+      skill: newTech.skill,
+      city: newTech.city,
+      experience: newTech.experience || null,
+    }).select().single();
+    if (!error && data) {
+      setTechnicians((prev) => [data, ...prev]);
+      setNewTech({ name: "", phone: "", skill: "", city: "", experience: "" });
+      toast({ title: "Technician added" });
+    }
+  };
+
+  const handlePriceChange = (serviceId: string, subId: string, value: string) => {
+    const num = Number(value);
+    if (isNaN(num)) return;
+    setEditPrices((prev) => ({
+      ...prev,
+      [serviceId]: { ...(prev[serviceId] || {}), [subId]: num },
+    }));
+  };
+
+  const savePrices = async () => {
+    const upserts: { service_id: string; sub_service_id: string; price: number }[] = [];
+    Object.entries(editPrices).forEach(([serviceId, subs]) => {
+      Object.entries(subs).forEach(([subId, price]) => {
+        upserts.push({ service_id: serviceId, sub_service_id: subId, price });
+      });
+    });
+    if (upserts.length > 0) {
+      const { error } = await supabase.from("service_prices").upsert(upserts, { onConflict: "service_id,sub_service_id" });
+      if (!error) toast({ title: "Prices saved successfully" });
+      else toast({ title: "Error saving prices", variant: "destructive" });
+    }
   };
 
   const handleLogout = () => {
@@ -103,23 +148,12 @@ const AdminDashboard = () => {
     Completed: "bg-success/15 text-success border-success/30",
   };
 
-  const handlePriceChange = (serviceId: string, subId: string, value: string) => {
-    const num = Number(value);
-    if (isNaN(num)) return;
-    setEditPrices((prev) => ({
-      ...prev,
-      [serviceId]: { ...(prev[serviceId] || {}), [subId]: num },
-    }));
-  };
-
-  const savePrices = () => {
-    localStorage.setItem("fixkaro_price_overrides", JSON.stringify(editPrices));
-    toast({ title: "Prices saved successfully" });
-  };
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-secondary/30">
-      {/* Header */}
       <header className="sticky top-0 z-40 border-b bg-card">
         <div className="container flex h-14 items-center justify-between">
           <h1 className="text-lg font-bold text-gradient">FixKaro Admin</h1>
@@ -129,7 +163,6 @@ const AdminDashboard = () => {
         </div>
       </header>
 
-      {/* Tabs */}
       <div className="border-b bg-card">
         <div className="container flex gap-1 py-1">
           {(["bookings", "technicians", "services"] as const).map((tab) => (
@@ -147,7 +180,6 @@ const AdminDashboard = () => {
       </div>
 
       <div className="container py-6">
-        {/* BOOKINGS TAB */}
         {activeTab === "bookings" && (
           <div>
             <h2 className="mb-4 text-base font-bold">All Bookings ({bookings.length})</h2>
@@ -159,20 +191,18 @@ const AdminDashboard = () => {
                   <div key={b.id} className="rounded-xl border bg-card p-4 shadow-sm">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-xs text-muted-foreground">{b.id}</p>
-                        <h3 className="text-sm font-bold">{b.serviceName}</h3>
-                        <p className="text-xs text-muted-foreground">{b.customerName} · {b.phone}</p>
+                        <p className="text-xs text-muted-foreground">{b.id.slice(0, 8)}</p>
+                        <h3 className="text-sm font-bold">{b.service_name}</h3>
+                        <p className="text-xs text-muted-foreground">{b.customer_name} · {b.phone}</p>
                         <p className="text-xs text-muted-foreground">{b.address}, {b.city}</p>
-                        <p className="text-xs text-muted-foreground">{b.bookingDate} at {b.bookingTime}</p>
-                        {b.technicianName && <p className="text-xs font-medium text-primary">Tech: {b.technicianName}</p>}
+                        <p className="text-xs text-muted-foreground">{b.booking_date} at {b.booking_time}</p>
+                        {b.technician_name && <p className="text-xs font-medium text-primary">Tech: {b.technician_name}</p>}
                       </div>
                       <Badge variant="outline" className={statusColor[b.status] || ""}>{b.status}</Badge>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Select onValueChange={(v) => updateBookingStatus(b.id, v)}>
-                        <SelectTrigger className="h-8 w-32 text-xs">
-                          <SelectValue placeholder="Status" />
-                        </SelectTrigger>
+                        <SelectTrigger className="h-8 w-32 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Pending">Pending</SelectItem>
                           <SelectItem value="Assigned">Assigned</SelectItem>
@@ -180,9 +210,7 @@ const AdminDashboard = () => {
                         </SelectContent>
                       </Select>
                       <Select onValueChange={(v) => assignTechnician(b.id, v)}>
-                        <SelectTrigger className="h-8 w-40 text-xs">
-                          <SelectValue placeholder="Assign Tech" />
-                        </SelectTrigger>
+                        <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Assign Tech" /></SelectTrigger>
                         <SelectContent>
                           {technicians.map((t) => (
                             <SelectItem key={t.id} value={t.name}>{t.name} ({t.skill})</SelectItem>
@@ -200,7 +228,6 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        {/* TECHNICIANS TAB */}
         {activeTab === "technicians" && (
           <div>
             <div className="mb-4 flex items-center justify-between">
@@ -257,7 +284,6 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        {/* SERVICES TAB - Price editing */}
         {activeTab === "services" && (
           <div>
             <div className="mb-4 flex items-center justify-between">
