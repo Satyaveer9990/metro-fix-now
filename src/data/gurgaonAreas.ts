@@ -1,5 +1,5 @@
-// Gurgaon area names and slug mappings for SEO area-level pages
-
+// Gurgaon & Delhi area names and slug mappings for SEO area-level pages
+import { delhiAreas } from "./delhiAreas";
 export const gurgaonAreas = [
   "Sector 1","Sector 2","Sector 3","Sector 4","Sector 5","Sector 6","Sector 7","Sector 8","Sector 9","Sector 10",
   "Sector 10A","Sector 11","Sector 12","Sector 13","Sector 14","Sector 15","Sector 15 Part 2","Sector 16","Sector 17","Sector 18",
