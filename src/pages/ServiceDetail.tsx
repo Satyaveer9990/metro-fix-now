@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useServices } from "@/hooks/useServices";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shield, Clock, Star } from "lucide-react";
 import { motion } from "framer-motion";
