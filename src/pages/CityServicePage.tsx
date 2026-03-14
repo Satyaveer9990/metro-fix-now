@@ -128,7 +128,9 @@ const CityServicePage = () => {
         h1: `${service.serviceName} in ${area}, ${cityName}`,
         services: service.subServices,
       };
+      let faqs: { q: string; a: string }[] = [];
       relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
+      faqs = getFaqs(service.serviceName, area, cityName);
     }
   }
 
