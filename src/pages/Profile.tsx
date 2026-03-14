@@ -32,7 +32,7 @@ const Profile = () => {
           ))}
         </div>
       </div>
-      <Footer />
+      
       <BottomNav />
     </div>
   );
