@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
 import { motion } from "framer-motion";
 import { resolveAreaPage } from "@/data/gurgaonAreas";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface CityServiceConfig {
   title: string;
@@ -73,6 +74,41 @@ const getRelatedSearches = (serviceName: string, area: string, city: string) => 
   `affordable ${serviceName.toLowerCase()} ${area} ${city}`,
 ];
 
+const getFaqs = (serviceName: string, area: string, city: string) => [
+  {
+    q: `What is the cost of ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `${serviceName} in ${area}, ${city} starts at affordable prices. The exact cost depends on the type of service required. Book with FixKaro to get transparent pricing with no hidden charges.`,
+  },
+  {
+    q: `How quickly can I get a ${serviceName.toLowerCase()} in ${area}?`,
+    a: `FixKaro provides ${serviceName.toLowerCase()} in ${area}, ${city} with a quick response time of 30-60 minutes. Our verified technicians are available across ${area} for fast service.`,
+  },
+  {
+    q: `Is there any warranty on ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `Yes! FixKaro offers a 90-day service warranty on all ${serviceName.toLowerCase()} work done in ${area}, ${city}. If you face any issue after the service, we'll fix it free of cost.`,
+  },
+  {
+    q: `Are the technicians verified for ${serviceName.toLowerCase()} in ${area}?`,
+    a: `Absolutely. All FixKaro technicians providing ${serviceName.toLowerCase()} in ${area}, ${city} are background-verified, trained, and experienced professionals.`,
+  },
+  {
+    q: `Do you provide ${serviceName.toLowerCase()} on weekends and holidays in ${area}?`,
+    a: `Yes, FixKaro provides ${serviceName.toLowerCase()} in ${area}, ${city} 7 days a week, including weekends and public holidays. You can book anytime!`,
+  },
+  {
+    q: `How do I book ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `Simply select the service you need, choose a convenient time slot, and confirm your booking. A verified technician will arrive at your ${area} location within 30-60 minutes.`,
+  },
+  {
+    q: `What payment methods are accepted for ${serviceName.toLowerCase()} in ${area}?`,
+    a: `FixKaro accepts cash, UPI, Google Pay, PhonePe, and other digital payment methods for ${serviceName.toLowerCase()} in ${area}, ${city}.`,
+  },
+  {
+    q: `Can I cancel or reschedule my ${serviceName.toLowerCase()} booking in ${area}?`,
+    a: `Yes, you can cancel or reschedule your ${serviceName.toLowerCase()} booking in ${area}, ${city} anytime before the technician is dispatched, free of charge.`,
+  },
+];
+
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -80,6 +116,7 @@ const CityServicePage = () => {
   // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
   let relatedSearches: string[] = [];
+  let faqs: { q: string; a: string }[] = [];
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
@@ -93,6 +130,7 @@ const CityServicePage = () => {
         services: service.subServices,
       };
       relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
+      faqs = getFaqs(service.serviceName, area, cityName);
     }
   }
 
@@ -183,6 +221,25 @@ const CityServicePage = () => {
           </div>
         </div>
       </section>
+
+      {/* FAQs */}
+      {faqs.length > 0 && (
+        <section className="container py-8">
+          <h2 className="mb-4 text-lg font-bold">Frequently Asked Questions</h2>
+          <Accordion type="single" collapsible className="w-full">
+            {faqs.map((faq, i) => (
+              <AccordionItem key={i} value={`faq-${i}`}>
+                <AccordionTrigger className="text-left text-sm font-medium">
+                  {faq.q}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground">
+                  {faq.a}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </section>
+      )}
 
       {/* Related Searches */}
       {relatedSearches.length > 0 && (
