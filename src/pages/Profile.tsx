@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import Footer from "@/components/Footer";
 import { User, Phone, MapPin, Settings } from "lucide-react";
 
 const Profile = () => {
@@ -31,6 +32,7 @@ const Profile = () => {
           ))}
         </div>
       </div>
+      <Footer />
       <BottomNav />
     </div>
   );
