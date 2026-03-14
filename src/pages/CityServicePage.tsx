@@ -259,6 +259,7 @@ const CityServicePage = () => {
         </section>
       )}
 
+      <Footer />
       <BottomNav />
     </div>
   );

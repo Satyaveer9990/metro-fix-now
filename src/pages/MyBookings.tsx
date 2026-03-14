@@ -90,6 +90,7 @@ const MyBookings = () => {
           </div>
         )}
       </div>
+      <Footer />
       <BottomNav />
     </div>
   );

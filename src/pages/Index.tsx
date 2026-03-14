@@ -3,6 +3,7 @@ import HeroBanner from "@/components/HeroBanner";
 import ServiceGrid from "@/components/ServiceGrid";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import BottomNav from "@/components/BottomNav";
+import Footer from "@/components/Footer";
 
 const Index = () => {
   return (
@@ -11,6 +12,7 @@ const Index = () => {
       <HeroBanner />
       <ServiceGrid />
       <WhyChooseUs />
+      <Footer />
       <BottomNav />
     </div>
   );
