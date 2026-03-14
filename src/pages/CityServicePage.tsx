@@ -74,6 +74,41 @@ const getRelatedSearches = (serviceName: string, area: string, city: string) => 
   `affordable ${serviceName.toLowerCase()} ${area} ${city}`,
 ];
 
+const getFaqs = (serviceName: string, area: string, city: string) => [
+  {
+    q: `What is the cost of ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `${serviceName} in ${area}, ${city} starts at affordable prices. The exact cost depends on the type of service required. Book with FixKaro to get transparent pricing with no hidden charges.`,
+  },
+  {
+    q: `How quickly can I get a ${serviceName.toLowerCase()} in ${area}?`,
+    a: `FixKaro provides ${serviceName.toLowerCase()} in ${area}, ${city} with a quick response time of 30-60 minutes. Our verified technicians are available across ${area} for fast service.`,
+  },
+  {
+    q: `Is there any warranty on ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `Yes! FixKaro offers a 90-day service warranty on all ${serviceName.toLowerCase()} work done in ${area}, ${city}. If you face any issue after the service, we'll fix it free of cost.`,
+  },
+  {
+    q: `Are the technicians verified for ${serviceName.toLowerCase()} in ${area}?`,
+    a: `Absolutely. All FixKaro technicians providing ${serviceName.toLowerCase()} in ${area}, ${city} are background-verified, trained, and experienced professionals.`,
+  },
+  {
+    q: `Do you provide ${serviceName.toLowerCase()} on weekends and holidays in ${area}?`,
+    a: `Yes, FixKaro provides ${serviceName.toLowerCase()} in ${area}, ${city} 7 days a week, including weekends and public holidays. You can book anytime!`,
+  },
+  {
+    q: `How do I book ${serviceName.toLowerCase()} in ${area}, ${city}?`,
+    a: `Simply select the service you need, choose a convenient time slot, and confirm your booking. A verified technician will arrive at your ${area} location within 30-60 minutes.`,
+  },
+  {
+    q: `What payment methods are accepted for ${serviceName.toLowerCase()} in ${area}?`,
+    a: `FixKaro accepts cash, UPI, Google Pay, PhonePe, and other digital payment methods for ${serviceName.toLowerCase()} in ${area}, ${city}.`,
+  },
+  {
+    q: `Can I cancel or reschedule my ${serviceName.toLowerCase()} booking in ${area}?`,
+    a: `Yes, you can cancel or reschedule your ${serviceName.toLowerCase()} booking in ${area}, ${city} anytime before the technician is dispatched, free of charge.`,
+  },
+];
+
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
