@@ -262,7 +262,7 @@ const BookingPage = () => {
         )}
       </div>
 
-      <Footer />
+      
       <BottomNav />
     </div>
   );
