@@ -222,6 +222,25 @@ const CityServicePage = () => {
         </div>
       </section>
 
+      {/* FAQs */}
+      {faqs.length > 0 && (
+        <section className="container py-8">
+          <h2 className="mb-4 text-lg font-bold">Frequently Asked Questions</h2>
+          <Accordion type="single" collapsible className="w-full">
+            {faqs.map((faq, i) => (
+              <AccordionItem key={i} value={`faq-${i}`}>
+                <AccordionTrigger className="text-left text-sm font-medium">
+                  {faq.q}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground">
+                  {faq.a}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </section>
+      )}
+
       {/* Related Searches */}
       {relatedSearches.length > 0 && (
         <section className="container py-8">
