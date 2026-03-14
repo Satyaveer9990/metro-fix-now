@@ -116,6 +116,7 @@ const CityServicePage = () => {
   // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
   let relatedSearches: string[] = [];
+  let faqs: { q: string; a: string }[] = [];
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
@@ -128,7 +129,6 @@ const CityServicePage = () => {
         h1: `${service.serviceName} in ${area}, ${cityName}`,
         services: service.subServices,
       };
-      let faqs: { q: string; a: string }[] = [];
       relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
       faqs = getFaqs(service.serviceName, area, cityName);
     }
