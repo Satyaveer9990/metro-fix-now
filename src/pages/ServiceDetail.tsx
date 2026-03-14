@@ -121,7 +121,7 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      <Footer />
+      
       <BottomNav />
     </div>
   );
