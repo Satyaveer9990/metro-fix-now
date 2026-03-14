@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
 import { CalendarCheck, Clock, User } from "lucide-react";
 import { motion } from "framer-motion";
