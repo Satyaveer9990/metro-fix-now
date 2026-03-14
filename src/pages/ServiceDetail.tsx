@@ -3,6 +3,7 @@ import { useServices } from "@/hooks/useServices";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
+import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shield, Clock, Star } from "lucide-react";
 import { motion } from "framer-motion";
@@ -27,6 +28,20 @@ const ServiceDetail = () => {
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
+      <SeoHead
+        title={`${service.name} in Delhi NCR | FixKaro - Starting ${service.starting_price}`}
+        description={`Best ${service.name.toLowerCase()} in Delhi NCR. ${service.description}. Verified technicians, 90-day warranty & 30-min arrival.`}
+        canonical={`https://metro-fix-now.lovable.app/service/${slug}`}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "name": service.name,
+          "description": service.description,
+          "provider": { "@type": "LocalBusiness", "name": "FixKaro", "telephone": "+917054827722" },
+          "areaServed": { "@type": "Place", "name": "Delhi NCR" },
+          "offers": { "@type": "Offer", "priceCurrency": "INR", "price": service.starting_price.replace(/[₹,+]/g, "") },
+        }}
+      />
       <Header />
 
       {/* Back + Title */}

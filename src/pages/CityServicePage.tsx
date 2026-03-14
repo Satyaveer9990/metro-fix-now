@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
+import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
@@ -143,15 +144,51 @@ const CityServicePage = () => {
     );
   }
 
-  // Update document title for SEO
-  if (typeof document !== "undefined") {
-    document.title = config.title;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute("content", config.description);
+  // Build JSON-LD structured data
+  const jsonLdData: object[] = [
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "FixKaro",
+      "description": config.description,
+      "url": `https://metro-fix-now.lovable.app/services/${slug}`,
+      "telephone": "+917054827722",
+      "address": { "@type": "PostalAddress", "addressRegion": "Delhi NCR", "addressCountry": "IN" },
+      "priceRange": `${config.services[0]?.price || "₹149"} onwards`,
+      "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "2500" },
+    },
+  ];
+
+  if (faqs.length > 0) {
+    jsonLdData.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": faqs.map((f) => ({
+        "@type": "Question",
+        "name": f.q,
+        "acceptedAnswer": { "@type": "Answer", "text": f.a },
+      })),
+    });
   }
+
+  // BreadcrumbList
+  jsonLdData.push({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://metro-fix-now.lovable.app/" },
+      { "@type": "ListItem", "position": 2, "name": config.h1, "item": `https://metro-fix-now.lovable.app/services/${slug}` },
+    ],
+  });
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
+      <SeoHead
+        title={config.title}
+        description={config.description}
+        canonical={`https://metro-fix-now.lovable.app/services/${slug}`}
+        jsonLd={jsonLdData}
+      />
       <Header />
 
       {/* Hero */}
