@@ -151,7 +151,7 @@ const CityServicePage = () => {
       "@type": "LocalBusiness",
       "name": "FixKaro",
       "description": config.description,
-      "url": `https://metro-fix-now.lovable.app/services/${slug}`,
+      "url": `https://fixkaro.online/services/${slug}`,
       "telephone": "+917054827722",
       "address": { "@type": "PostalAddress", "addressRegion": "Delhi NCR", "addressCountry": "IN" },
       "priceRange": `${config.services[0]?.price || "₹149"} onwards`,
@@ -176,8 +176,8 @@ const CityServicePage = () => {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://metro-fix-now.lovable.app/" },
-      { "@type": "ListItem", "position": 2, "name": config.h1, "item": `https://metro-fix-now.lovable.app/services/${slug}` },
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://fixkaro.online/" },
+      { "@type": "ListItem", "position": 2, "name": config.h1, "item": `https://fixkaro.online/services/${slug}` },
     ],
   });
 
@@ -186,7 +186,7 @@ const CityServicePage = () => {
       <SeoHead
         title={config.title}
         description={config.description}
-        canonical={`https://metro-fix-now.lovable.app/services/${slug}`}
+        canonical={`https://fixkaro.online/services/${slug}`}
         jsonLd={jsonLdData}
       />
       <Header />

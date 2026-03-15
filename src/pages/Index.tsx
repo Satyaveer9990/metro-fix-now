@@ -12,7 +12,7 @@ const Index = () => {
       <SeoHead
         title="FixKaro - Home Services in Delhi NCR | AC Repair, Plumber, Electrician"
         description="Book trusted home services in Delhi NCR. AC repair, plumber, electrician, geyser repair & more. Verified professionals, 30-min arrival, 90-day warranty. Starting ₹149."
-        canonical="https://metro-fix-now.lovable.app/"
+        canonical="https://fixkaro.online/"
       />
       <Header />
       <HeroBanner />
