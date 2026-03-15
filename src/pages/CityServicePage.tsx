@@ -186,7 +186,7 @@ const CityServicePage = () => {
       <SeoHead
         title={config.title}
         description={config.description}
-        canonical={`https://metro-fix-now.lovable.app/services/${slug}`}
+        canonical={`https://fixkaro.online/services/${slug}`}
         jsonLd={jsonLdData}
       />
       <Header />
