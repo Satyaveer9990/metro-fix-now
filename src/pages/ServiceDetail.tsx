@@ -31,7 +31,7 @@ const ServiceDetail = () => {
       <SeoHead
         title={`${service.name} in Delhi NCR | FixKaro - Starting ${service.starting_price}`}
         description={`Best ${service.name.toLowerCase()} in Delhi NCR. ${service.description}. Verified technicians, 90-day warranty & 30-min arrival.`}
-        canonical={`https://metro-fix-now.lovable.app/service/${slug}`}
+        canonical={`https://fixkaro.online/service/${slug}`}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Service",
