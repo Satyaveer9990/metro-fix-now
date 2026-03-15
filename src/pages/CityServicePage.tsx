@@ -176,8 +176,8 @@ const CityServicePage = () => {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://metro-fix-now.lovable.app/" },
-      { "@type": "ListItem", "position": 2, "name": config.h1, "item": `https://metro-fix-now.lovable.app/services/${slug}` },
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://fixkaro.online/" },
+      { "@type": "ListItem", "position": 2, "name": config.h1, "item": `https://fixkaro.online/services/${slug}` },
     ],
   });
 
