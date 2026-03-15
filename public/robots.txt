@@ -17,4 +17,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/dashboard
 
-Sitemap: https://metro-fix-now.lovable.app/sitemap.xml
+Sitemap: https://fixkaro.online/sitemap.xml

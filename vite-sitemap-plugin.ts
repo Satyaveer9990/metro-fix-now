@@ -1,7 +1,7 @@
 // Vite plugin to auto-generate sitemap.xml from area data at build time
 import { Plugin } from "vite";
 
-const BASE = "https://metro-fix-now.lovable.app";
+const BASE = "https://fixkaro.online";
 
 function areaToSlug(area: string): string {
   return area.toLowerCase().replace(/\s+/g, "-");
