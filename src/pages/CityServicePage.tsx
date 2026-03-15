@@ -151,7 +151,7 @@ const CityServicePage = () => {
       "@type": "LocalBusiness",
       "name": "FixKaro",
       "description": config.description,
-      "url": `https://metro-fix-now.lovable.app/services/${slug}`,
+      "url": `https://fixkaro.online/services/${slug}`,
       "telephone": "+917054827722",
       "address": { "@type": "PostalAddress", "addressRegion": "Delhi NCR", "addressCountry": "IN" },
       "priceRange": `${config.services[0]?.price || "₹149"} onwards`,
