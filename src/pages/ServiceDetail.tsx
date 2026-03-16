@@ -86,7 +86,8 @@ const ServiceDetail = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
-              className="flex items-center gap-4 py-4"
+              className="flex items-center gap-4 py-4 cursor-pointer"
+              onClick={() => setSelectedSub(sub)}
             >
               {/* Image thumbnail */}
               {sub.image_url ? (
@@ -115,9 +116,10 @@ const ServiceDetail = () => {
                 variant="outline"
                 size="sm"
                 className="shrink-0 rounded-lg border-foreground/20 font-medium"
-                onClick={() =>
-                  navigate(`/book?service=${service.slug}&sub=${sub.id}&name=${encodeURIComponent(sub.name)}&price=${sub.price}`)
-                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/book?service=${service.slug}&sub=${sub.id}&name=${encodeURIComponent(sub.name)}&price=${sub.price}`);
+                }}
               >
                 Add
               </Button>
