@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
@@ -10,6 +11,7 @@ import { motion } from "framer-motion";
 import { resolveAreaPage } from "@/data/gurgaonAreas";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useServices } from "@/hooks/useServices";
+import SubServiceDetailSheet from "@/components/SubServiceDetailSheet";
 
 interface CityServiceConfig {
   title: string;
