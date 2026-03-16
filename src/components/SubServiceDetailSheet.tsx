@@ -1,0 +1,206 @@
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Star, CheckCircle2, Shield, Clock, Sparkles } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+interface SubServiceInfo {
+  id: string;
+  name: string;
+  price: number;
+  price_label: string;
+  description: string;
+  image_url: string | null;
+  rating: number | null;
+  review_count: string | null;
+}
+
+interface SubServiceDetailSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  subService: SubServiceInfo | null;
+  serviceSlug: string;
+}
+
+const getHighlights = (name: string) => [
+  `Complete ${name.toLowerCase()} by trained professionals`,
+  "Free inspection & diagnosis before work",
+  "Final system check after service",
+  "Clean-up of the work area",
+];
+
+const getRequirements = (name: string) => {
+  const n = name.toLowerCase();
+  if (n.includes("ac")) return ["Bucket & water", "Power point", "Ladder or Stool"];
+  if (n.includes("plumb") || n.includes("tap") || n.includes("toilet") || n.includes("pipe") || n.includes("drain"))
+    return ["Water supply access", "Clear workspace", "Old parts (if any)"];
+  if (n.includes("geyser")) return ["Power point", "Water supply", "Ladder or Stool"];
+  if (n.includes("ro") || n.includes("water")) return ["Power point", "Water supply", "Old filters (if any)"];
+  if (n.includes("wash")) return ["Power point", "Water supply", "Drain access"];
+  if (n.includes("fridge") || n.includes("refriger")) return ["Power point", "Clear space around fridge"];
+  return ["Power point", "Clear workspace", "Access to service area"];
+};
+
+const getFaqs = (name: string) => [
+  { q: `What is included in ${name}?`, a: `${name} includes a thorough inspection, diagnosis, repair/service work, final system check, and clean-up of the work area. All work is done by verified professionals.` },
+  { q: "Is there a warranty on this service?", a: "Yes! FixKaro provides a 90-day service warranty. If the same issue occurs again, we'll fix it free of cost." },
+  { q: "What if the same issue occurs again?", a: "Our 90-day warranty covers repeat issues. Just contact us and we'll send a technician at no extra charge." },
+  { q: "Will the professional bring tools?", a: "Yes, our technicians come fully equipped with all necessary tools and equipment for the service." },
+  { q: "How long does the service take?", a: "Most services take 30-90 minutes depending on the complexity. Our technician will give you an estimate before starting." },
+  { q: "What if extra repairs are needed?", a: "If additional work is found, the technician will inform you with a transparent quotation before proceeding. No hidden charges." },
+];
+
+const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: SubServiceDetailSheetProps) => {
+  const navigate = useNavigate();
+
+  if (!subService) return null;
+
+  const highlights = getHighlights(subService.name);
+  const requirements = getRequirements(subService.name);
+  const faqs = getFaqs(subService.name);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="h-[90vh] overflow-y-auto rounded-t-2xl p-0">
+        <SheetHeader className="sr-only">
+          <SheetTitle>{subService.name}</SheetTitle>
+        </SheetHeader>
+
+        {/* Hero Image */}
+        {subService.image_url ? (
+          <div className="relative h-52 w-full bg-muted">
+            <img src={subService.image_url} alt={subService.name} className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+            <div className="absolute bottom-4 left-4">
+              <h2 className="text-xl font-bold text-foreground">{subService.name}</h2>
+              <p className="text-sm text-muted-foreground">{subService.description}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="px-5 pt-6">
+            <h2 className="text-xl font-bold">{subService.name}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{subService.description}</p>
+          </div>
+        )}
+
+        {/* Price & Rating row */}
+        <div className="flex items-center justify-between border-b px-5 py-4">
+          <div>
+            <h3 className="text-lg font-bold">{subService.name}</h3>
+            <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Star className="h-3.5 w-3.5 fill-foreground text-foreground" />
+              <span className="font-medium text-foreground">{subService.rating || "4.77"}</span>
+              <span>({subService.review_count || "2M"} reviews)</span>
+            </div>
+            <p className="mt-1 text-lg font-bold">{subService.price_label}</p>
+          </div>
+          <Button
+            size="sm"
+            className="rounded-full px-6"
+            onClick={() => {
+              onOpenChange(false);
+              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
+            }}
+          >
+            Book Now
+          </Button>
+        </div>
+
+        {/* Highlights */}
+        <div className="border-b px-5 py-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h3 className="text-base font-bold">What's Included</h3>
+          </div>
+          <div className="space-y-3">
+            {highlights.map((h) => (
+              <div key={h} className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+                <p className="text-sm">{h}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* What we need */}
+        <div className="border-b px-5 py-5">
+          <h3 className="mb-3 text-base font-bold">What we will need from you</h3>
+          <div className="grid grid-cols-3 gap-3">
+            {requirements.map((r) => (
+              <div key={r} className="flex flex-col items-center gap-2 rounded-xl bg-secondary p-3 text-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                  <span className="text-lg">🔧</span>
+                </div>
+                <p className="text-xs font-medium leading-tight">{r}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Please note */}
+        <div className="border-b px-5 py-5">
+          <h3 className="mb-3 text-base font-bold">Please Note</h3>
+          <div className="space-y-3">
+            {[
+              "Warranty does not cover spare parts provided by the customer",
+              "Additional charges may apply for spare parts if required",
+              "Service time may vary based on issue complexity",
+            ].map((n) => (
+              <div key={n} className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <span className="text-[10px] text-muted-foreground">ℹ</span>
+                </div>
+                <p className="text-sm text-muted-foreground">{n}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Trust */}
+        <div className="border-b px-5 py-5">
+          <h3 className="mb-3 text-base font-bold">Top Professionals</h3>
+          <div className="space-y-2.5">
+            {[
+              { icon: CheckCircle2, text: "Background verified" },
+              { icon: Clock, text: "300+ hours of training" },
+              { icon: Shield, text: "90-day service warranty" },
+            ].map((t) => (
+              <div key={t.text} className="flex items-center gap-3">
+                <t.icon className="h-5 w-5 text-foreground" />
+                <p className="text-sm">{t.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* FAQs */}
+        <div className="px-5 py-5">
+          <h3 className="mb-3 text-base font-bold">Frequently Asked Questions</h3>
+          <Accordion type="single" collapsible className="w-full">
+            {faqs.map((faq, i) => (
+              <AccordionItem key={i} value={`faq-${i}`}>
+                <AccordionTrigger className="text-left text-sm font-medium">{faq.q}</AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground">{faq.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+
+        {/* Bottom CTA */}
+        <div className="sticky bottom-0 border-t bg-background px-5 py-4">
+          <Button
+            className="w-full rounded-full"
+            onClick={() => {
+              onOpenChange(false);
+              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
+            }}
+          >
+            Book {subService.name} — {subService.price_label}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+};
+
+export default SubServiceDetailSheet;
