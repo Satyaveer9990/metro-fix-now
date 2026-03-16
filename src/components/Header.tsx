@@ -2,7 +2,7 @@ import { MapPin, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cities } from "@/data/services";
 import { useNavigate } from "react-router-dom";
-
+import logo from "@/assets/logo.png";
 const Header = () => {
   const [selectedCity, setSelectedCity] = useState(cities[0]);
   const [showCities, setShowCities] = useState(false);
