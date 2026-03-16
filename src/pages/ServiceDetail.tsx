@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useServices } from "@/hooks/useServices";
+import { useServices, DbSubService } from "@/hooks/useServices";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
@@ -7,6 +8,7 @@ import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shield, Clock, Star } from "lucide-react";
 import { motion } from "framer-motion";
+import SubServiceDetailSheet from "@/components/SubServiceDetailSheet";
 
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
