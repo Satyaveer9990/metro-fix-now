@@ -2,7 +2,7 @@ import { MapPin, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cities } from "@/data/services";
 import { useNavigate } from "react-router-dom";
-
+import logo from "@/assets/logo.png";
 const Header = () => {
   const [selectedCity, setSelectedCity] = useState(cities[0]);
   const [showCities, setShowCities] = useState(false);
@@ -11,7 +11,8 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-40 border-b bg-hero text-hero-foreground">
       <div className="container flex h-14 items-center justify-between">
-        <button onClick={() => navigate("/")} className="flex items-center gap-1">
+        <button onClick={() => navigate("/")} className="flex items-center gap-2">
+          <img src={logo} alt="FixKaro Logo" className="h-8 w-8 rounded" />
           <span className="text-xl font-bold text-hero-foreground">FixKaro</span>
         </button>
 
