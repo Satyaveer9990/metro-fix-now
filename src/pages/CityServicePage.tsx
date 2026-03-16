@@ -9,6 +9,7 @@ import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
 import { motion } from "framer-motion";
 import { resolveAreaPage } from "@/data/gurgaonAreas";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useServices } from "@/hooks/useServices";
 
 interface CityServiceConfig {
   title: string;
@@ -114,17 +115,20 @@ const getFaqs = (serviceName: string, area: string, city: string) => [
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { services: dbServices, loading: dbLoading } = useServices();
 
   // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
   let relatedSearches: string[] = [];
   let faqs: { q: string; a: string }[] = [];
+  let matchedServiceSlug: string | null = null;
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
     if (areaResult) {
       const { service, area, city } = areaResult;
       const cityName = city || "Gurgaon";
+      matchedServiceSlug = service.serviceSlug;
       config = {
         title: `${service.serviceName} in ${area}, ${cityName} | FixKaro`,
         description: `Best ${service.serviceName.toLowerCase()} in ${area}, ${cityName}. Verified technicians, 90-day warranty & 30-min arrival. Book now!`,
@@ -134,7 +138,15 @@ const CityServicePage = () => {
       relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
       faqs = getFaqs(service.serviceName, area, cityName);
     }
+  } else if (config && slug) {
+    // Extract service slug from city service map
+    matchedServiceSlug = config.services[0]?.slug || null;
   }
+
+  // Get DB service data for photos & real prices
+  const dbService = matchedServiceSlug
+    ? dbServices.find((s) => s.slug === matchedServiceSlug)
+    : null;
 
   if (!config) {
     return (
@@ -214,28 +226,61 @@ const CityServicePage = () => {
       {/* Services */}
       <section className="container py-8">
         <h2 className="mb-4 text-lg font-bold">Available Services</h2>
-        <div className="space-y-3">
-          {config.services.map((s, i) => (
-            <motion.div
-              key={s.subId}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06 }}
-              className="flex items-center justify-between rounded-xl border bg-card p-4 shadow-sm"
-            >
-              <div>
-                <h3 className="text-sm font-semibold">{s.name}</h3>
-                <p className="mt-0.5 text-sm font-bold text-primary">{s.price}</p>
-              </div>
-              <Button
-                size="sm"
-                className="rounded-full"
-                onClick={() => navigate(`/book?service=${s.slug}&sub=${s.subId}&name=${encodeURIComponent(s.name)}&price=${s.price.replace(/[₹,+]/g, "")}`)}
+        <div className="flex flex-col divide-y">
+          {(dbService ? dbService.subServices : config.services).map((s, i) => {
+            const isDb = 'image_url' in s;
+            const name = isDb ? (s as any).name : (s as any).name;
+            const price = isDb ? (s as any).price_label : (s as any).price;
+            const imageUrl = isDb ? (s as any).image_url : null;
+            const subId = isDb ? (s as any).id : (s as any).subId;
+            const serviceSlug = isDb ? (dbService?.slug || "") : (s as any).slug;
+            const numericPrice = isDb ? (s as any).price : price?.replace(/[₹,+]/g, "");
+            const rating = isDb ? (s as any).rating : null;
+            const reviewCount = isDb ? (s as any).review_count : null;
+
+            return (
+              <motion.div
+                key={subId}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className="flex items-center gap-4 py-4"
               >
-                Book Now
-              </Button>
-            </motion.div>
-          ))}
+                {/* Image thumbnail */}
+                {imageUrl ? (
+                  <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <img src={imageUrl} alt={name} className="h-full w-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <span className="text-2xl text-muted-foreground">🔧</span>
+                  </div>
+                )}
+
+                {/* Details */}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-semibold leading-tight">{name}</h3>
+                  <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    <Star className="h-3 w-3 fill-foreground text-foreground" />
+                    <span>{rating || "4.77"}</span>
+                    <span>({reviewCount || "2M"})</span>
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-primary">{price}</p>
+                </div>
+
+                {/* Book button */}
+                <Button
+                  size="sm"
+                  className="shrink-0 rounded-full"
+                  onClick={() =>
+                    navigate(`/book?service=${serviceSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`)
+                  }
+                >
+                  Book Now
+                </Button>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
