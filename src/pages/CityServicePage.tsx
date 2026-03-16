@@ -9,6 +9,7 @@ import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
 import { motion } from "framer-motion";
 import { resolveAreaPage } from "@/data/gurgaonAreas";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useServices } from "@/hooks/useServices";
 
 interface CityServiceConfig {
   title: string;
