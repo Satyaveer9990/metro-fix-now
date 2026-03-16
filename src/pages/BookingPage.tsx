@@ -71,6 +71,13 @@ const BookingPage = () => {
 
       if (error) throw error;
 
+      // Save phone to localStorage so MyBookings can filter by it
+      const savedPhones: string[] = JSON.parse(localStorage.getItem("fixkaro_phones") || "[]");
+      if (!savedPhones.includes(phone)) {
+        savedPhones.push(phone);
+        localStorage.setItem("fixkaro_phones", JSON.stringify(savedPhones));
+      }
+
       setStep(5);
       toast({ title: "Booking Confirmed! 🎉", description: `Your ${serviceName} is booked for ${date ? format(date, "PPP") : ""} at ${time}` });
     } catch (err) {

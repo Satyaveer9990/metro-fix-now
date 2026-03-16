@@ -30,9 +30,16 @@ const MyBookings = () => {
 
   useEffect(() => {
     const fetchBookings = async () => {
+      const savedPhones: string[] = JSON.parse(localStorage.getItem("fixkaro_phones") || "[]");
+      if (savedPhones.length === 0) {
+        setBookings([]);
+        setLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from("bookings")
         .select("id, service_name, booking_date, booking_time, status, technician_name, city, address")
+        .in("phone", savedPhones)
         .order("created_at", { ascending: false });
       if (!error && data) setBookings(data);
       setLoading(false);
