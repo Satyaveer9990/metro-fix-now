@@ -14,6 +14,7 @@ const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { services, loading } = useServices();
+  const [selectedSub, setSelectedSub] = useState<DbSubService | null>(null);
   const service = services.find((s) => s.slug === slug);
 
   if (loading) {
