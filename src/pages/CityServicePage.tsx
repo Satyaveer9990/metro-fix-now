@@ -115,17 +115,20 @@ const getFaqs = (serviceName: string, area: string, city: string) => [
 const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { services: dbServices, loading: dbLoading } = useServices();
 
   // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
   let relatedSearches: string[] = [];
   let faqs: { q: string; a: string }[] = [];
+  let matchedServiceSlug: string | null = null;
 
   if (!config && slug) {
     const areaResult = resolveAreaPage(slug);
     if (areaResult) {
       const { service, area, city } = areaResult;
       const cityName = city || "Gurgaon";
+      matchedServiceSlug = service.serviceSlug;
       config = {
         title: `${service.serviceName} in ${area}, ${cityName} | FixKaro`,
         description: `Best ${service.serviceName.toLowerCase()} in ${area}, ${cityName}. Verified technicians, 90-day warranty & 30-min arrival. Book now!`,
@@ -135,7 +138,15 @@ const CityServicePage = () => {
       relatedSearches = getRelatedSearches(service.serviceName, area, cityName);
       faqs = getFaqs(service.serviceName, area, cityName);
     }
+  } else if (config && slug) {
+    // Extract service slug from city service map
+    matchedServiceSlug = config.services[0]?.slug || null;
   }
+
+  // Get DB service data for photos & real prices
+  const dbService = matchedServiceSlug
+    ? dbServices.find((s) => s.slug === matchedServiceSlug)
+    : null;
 
   if (!config) {
     return (
