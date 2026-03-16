@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useServices } from "@/hooks/useServices";
+import { useServices, DbSubService } from "@/hooks/useServices";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
@@ -7,11 +8,13 @@ import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shield, Clock, Star } from "lucide-react";
 import { motion } from "framer-motion";
+import SubServiceDetailSheet from "@/components/SubServiceDetailSheet";
 
 const ServiceDetail = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { services, loading } = useServices();
+  const [selectedSub, setSelectedSub] = useState<DbSubService | null>(null);
   const service = services.find((s) => s.slug === slug);
 
   if (loading) {
@@ -83,7 +86,8 @@ const ServiceDetail = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
-              className="flex items-center gap-4 py-4"
+              className="flex items-center gap-4 py-4 cursor-pointer"
+              onClick={() => setSelectedSub(sub)}
             >
               {/* Image thumbnail */}
               {sub.image_url ? (
@@ -112,9 +116,10 @@ const ServiceDetail = () => {
                 variant="outline"
                 size="sm"
                 className="shrink-0 rounded-lg border-foreground/20 font-medium"
-                onClick={() =>
-                  navigate(`/book?service=${service.slug}&sub=${sub.id}&name=${encodeURIComponent(sub.name)}&price=${sub.price}`)
-                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/book?service=${service.slug}&sub=${sub.id}&name=${encodeURIComponent(sub.name)}&price=${sub.price}`);
+                }}
               >
                 Add
               </Button>
@@ -136,7 +141,12 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      
+      <SubServiceDetailSheet
+        open={!!selectedSub}
+        onOpenChange={(open) => !open && setSelectedSub(null)}
+        subService={selectedSub}
+        serviceSlug={service.slug}
+      />
       <BottomNav />
     </div>
   );
