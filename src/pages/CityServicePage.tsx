@@ -352,6 +352,12 @@ const CityServicePage = () => {
         </section>
       )}
 
+      <SubServiceDetailSheet
+        open={!!selectedSub}
+        onOpenChange={(open) => !open && setSelectedSub(null)}
+        subService={selectedSub}
+        serviceSlug={selectedSlug}
+      />
       <Footer />
       <BottomNav />
     </div>
