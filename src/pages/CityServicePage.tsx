@@ -118,6 +118,8 @@ const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { services: dbServices, loading: dbLoading } = useServices();
+  const [selectedSub, setSelectedSub] = useState<any>(null);
+  const [selectedSlug, setSelectedSlug] = useState("");
 
   // Try static city map first, then dynamic area pages
   let config: CityServiceConfig | null = slug ? cityServiceMap[slug] ?? null : null;
