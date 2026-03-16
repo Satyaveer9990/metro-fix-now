@@ -248,7 +248,13 @@ const CityServicePage = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="flex items-center gap-4 py-4"
+                className="flex items-center gap-4 py-4 cursor-pointer"
+                onClick={() => {
+                  if (isDb) {
+                    setSelectedSub(s);
+                    setSelectedSlug(serviceSlug);
+                  }
+                }}
               >
                 {/* Image thumbnail */}
                 {imageUrl ? (
@@ -276,9 +282,10 @@ const CityServicePage = () => {
                 <Button
                   size="sm"
                   className="shrink-0 rounded-full"
-                  onClick={() =>
-                    navigate(`/book?service=${serviceSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`)
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/book?service=${serviceSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
+                  }}
                 >
                   Book Now
                 </Button>
