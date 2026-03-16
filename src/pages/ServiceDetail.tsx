@@ -141,7 +141,12 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      
+      <SubServiceDetailSheet
+        open={!!selectedSub}
+        onOpenChange={(open) => !open && setSelectedSub(null)}
+        subService={selectedSub}
+        serviceSlug={service.slug}
+      />
       <BottomNav />
     </div>
   );
