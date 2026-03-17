@@ -284,7 +284,7 @@ const CityServicePage = () => {
                   className="shrink-0 rounded-full"
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/book?service=${serviceSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
+                    navigate(`/book?service=${svcSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
                   }}
                 >
                   Book Now
