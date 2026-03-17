@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
@@ -265,6 +265,13 @@ const AdminDashboard = () => {
     navigate("/admin");
   };
 
+  const sendWhatsAppLead = (booking: BookingItem, techPhone?: string) => {
+    const lead = `*Lead*\n\n*Customer Name :* ${booking.customer_name}\n*Phone :* ${booking.phone}\n*Service :* ${booking.service_name}\n*Work Date :* ${booking.booking_date}\n*Work Time :* ${booking.booking_time}\n*Address :* ${booking.address}, ${booking.city}${booking.price ? `\n*Price :* ₹${booking.price}` : ""}`;
+    const phone = techPhone ? techPhone.replace(/\D/g, "") : "";
+    const url = `https://wa.me/${phone.startsWith("91") ? phone : "91" + phone}?text=${encodeURIComponent(lead)}`;
+    window.open(url, "_blank");
+  };
+
   const statusColor: Record<string, string> = {
     Pending: "bg-warning/15 text-warning border-warning/30",
     Assigned: "bg-foreground/10 text-foreground border-foreground/20",
@@ -344,6 +351,29 @@ const AdminDashboard = () => {
                       <Button variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => deleteBooking(b.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
+                      {/* WhatsApp Lead Button */}
+                      {b.technician_name ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-1 border-green-600 text-green-600 hover:bg-green-50"
+                          onClick={() => {
+                            const tech = technicians.find((t) => t.name === b.technician_name);
+                            sendWhatsAppLead(b, tech?.phone);
+                          }}
+                        >
+                          <Send className="h-3.5 w-3.5" /> WhatsApp
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-1 border-green-600 text-green-600 hover:bg-green-50"
+                          onClick={() => sendWhatsAppLead(b)}
+                        >
+                          <Send className="h-3.5 w-3.5" /> WhatsApp
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

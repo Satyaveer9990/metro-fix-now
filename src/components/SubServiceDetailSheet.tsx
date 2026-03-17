@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Star, CheckCircle2, Shield, Clock, Sparkles } from "lucide-react";
+import { Star, CheckCircle2, Shield, Clock, Sparkles, Droplets, Plug, FolderOpen, Thermometer, Filter, PipetteIcon, Wrench, LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,16 +40,48 @@ const getHighlights = (name: string) => [
   "Clean-up of the work area",
 ];
 
-const getRequirements = (name: string) => {
+interface Requirement {
+  label: string;
+  icon: LucideIcon;
+}
+
+const getRequirements = (name: string): Requirement[] => {
   const n = name.toLowerCase();
-  if (n.includes("ac")) return ["Bucket & water", "Power point", "Ladder or Stool"];
+  if (n.includes("ac")) return [
+    { label: "Bucket & water", icon: Droplets },
+    { label: "Power point", icon: Plug },
+    { label: "Ladder or Stool", icon: Wrench },
+  ];
   if (n.includes("plumb") || n.includes("tap") || n.includes("toilet") || n.includes("pipe") || n.includes("drain"))
-    return ["Water supply access", "Clear workspace", "Old parts (if any)"];
-  if (n.includes("geyser")) return ["Power point", "Water supply", "Ladder or Stool"];
-  if (n.includes("ro") || n.includes("water")) return ["Power point", "Water supply", "Old filters (if any)"];
-  if (n.includes("wash")) return ["Power point", "Water supply", "Drain access"];
-  if (n.includes("fridge") || n.includes("refriger")) return ["Power point", "Clear space around fridge"];
-  return ["Power point", "Clear workspace", "Access to service area"];
+    return [
+      { label: "Water supply access", icon: Droplets },
+      { label: "Clear workspace", icon: FolderOpen },
+      { label: "Old parts (if any)", icon: Wrench },
+    ];
+  if (n.includes("geyser")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Ladder or Stool", icon: Wrench },
+  ];
+  if (n.includes("ro") || n.includes("water")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Old filters (if any)", icon: Filter },
+  ];
+  if (n.includes("wash")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Drain access", icon: PipetteIcon },
+  ];
+  if (n.includes("fridge") || n.includes("refriger")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Clear space around fridge", icon: FolderOpen },
+  ];
+  return [
+    { label: "Power point", icon: Plug },
+    { label: "Clear workspace", icon: FolderOpen },
+    { label: "Access to service area", icon: Wrench },
+  ];
 };
 
 const getFaqs = (name: string) => [
@@ -159,11 +191,11 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
           <h3 className="mb-3 text-base font-bold">What we will need from you</h3>
           <div className="grid grid-cols-3 gap-3">
             {requirements.map((r) => (
-              <div key={r} className="flex flex-col items-center gap-2 rounded-xl bg-secondary p-3 text-center">
+              <div key={r.label} className="flex flex-col items-center gap-2 rounded-xl bg-secondary p-3 text-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                  <span className="text-lg">🔧</span>
+                  <r.icon className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <p className="text-xs font-medium leading-tight">{r}</p>
+                <p className="text-xs font-medium leading-tight">{r.label}</p>
               </div>
             ))}
           </div>
