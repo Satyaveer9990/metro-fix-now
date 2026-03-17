@@ -151,6 +151,41 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          created_at: string
+          customer_name: string
+          id: string
+          rating: number
+          review_text: string
+          sub_service_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_name: string
+          id?: string
+          rating?: number
+          review_text?: string
+          sub_service_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          id?: string
+          rating?: number
+          review_text?: string
+          sub_service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_sub_service_id_fkey"
+            columns: ["sub_service_id"]
+            isOneToOne: false
+            referencedRelation: "admin_sub_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_prices: {
         Row: {
           id: string
