@@ -191,11 +191,11 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
           <h3 className="mb-3 text-base font-bold">What we will need from you</h3>
           <div className="grid grid-cols-3 gap-3">
             {requirements.map((r) => (
-              <div key={r} className="flex flex-col items-center gap-2 rounded-xl bg-secondary p-3 text-center">
+              <div key={r.label} className="flex flex-col items-center gap-2 rounded-xl bg-secondary p-3 text-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                  <span className="text-lg">🔧</span>
+                  <r.icon className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <p className="text-xs font-medium leading-tight">{r}</p>
+                <p className="text-xs font-medium leading-tight">{r.label}</p>
               </div>
             ))}
           </div>
