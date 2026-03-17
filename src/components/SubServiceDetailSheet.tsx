@@ -40,16 +40,48 @@ const getHighlights = (name: string) => [
   "Clean-up of the work area",
 ];
 
-const getRequirements = (name: string) => {
+interface Requirement {
+  label: string;
+  icon: LucideIcon;
+}
+
+const getRequirements = (name: string): Requirement[] => {
   const n = name.toLowerCase();
-  if (n.includes("ac")) return ["Bucket & water", "Power point", "Ladder or Stool"];
+  if (n.includes("ac")) return [
+    { label: "Bucket & water", icon: Droplets },
+    { label: "Power point", icon: Plug },
+    { label: "Ladder or Stool", icon: Wrench },
+  ];
   if (n.includes("plumb") || n.includes("tap") || n.includes("toilet") || n.includes("pipe") || n.includes("drain"))
-    return ["Water supply access", "Clear workspace", "Old parts (if any)"];
-  if (n.includes("geyser")) return ["Power point", "Water supply", "Ladder or Stool"];
-  if (n.includes("ro") || n.includes("water")) return ["Power point", "Water supply", "Old filters (if any)"];
-  if (n.includes("wash")) return ["Power point", "Water supply", "Drain access"];
-  if (n.includes("fridge") || n.includes("refriger")) return ["Power point", "Clear space around fridge"];
-  return ["Power point", "Clear workspace", "Access to service area"];
+    return [
+      { label: "Water supply access", icon: Droplets },
+      { label: "Clear workspace", icon: FolderOpen },
+      { label: "Old parts (if any)", icon: Wrench },
+    ];
+  if (n.includes("geyser")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Ladder or Stool", icon: Wrench },
+  ];
+  if (n.includes("ro") || n.includes("water")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Old filters (if any)", icon: Filter },
+  ];
+  if (n.includes("wash")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Water supply", icon: Droplets },
+    { label: "Drain access", icon: PipetteIcon },
+  ];
+  if (n.includes("fridge") || n.includes("refriger")) return [
+    { label: "Power point", icon: Plug },
+    { label: "Clear space around fridge", icon: FolderOpen },
+  ];
+  return [
+    { label: "Power point", icon: Plug },
+    { label: "Clear workspace", icon: FolderOpen },
+    { label: "Access to service area", icon: Wrench },
+  ];
 };
 
 const getFaqs = (name: string) => [
