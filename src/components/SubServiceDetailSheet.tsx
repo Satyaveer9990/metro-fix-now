@@ -3,6 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Star, CheckCircle2, Shield, Clock, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface SubServiceInfo {
   id: string;
@@ -13,6 +16,14 @@ interface SubServiceInfo {
   image_url: string | null;
   rating: number | null;
   review_count: string | null;
+}
+
+interface Review {
+  id: string;
+  customer_name: string;
+  rating: number;
+  review_text: string;
+  created_at: string;
 }
 
 interface SubServiceDetailSheetProps {
@@ -50,8 +61,29 @@ const getFaqs = (name: string) => [
   { q: "What if extra repairs are needed?", a: "If additional work is found, the technician will inform you with a transparent quotation before proceeding. No hidden charges." },
 ];
 
+const renderStars = (rating: number) => {
+  return Array.from({ length: 5 }, (_, i) => (
+    <Star key={i} className={`h-3.5 w-3.5 ${i < Math.round(rating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+  ));
+};
+
 const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: SubServiceDetailSheetProps) => {
   const navigate = useNavigate();
+  const [reviews, setReviews] = useState<Review[]>([]);
+
+  useEffect(() => {
+    if (open && subService?.id) {
+      supabase
+        .from("reviews")
+        .select("*")
+        .eq("sub_service_id", subService.id)
+        .order("created_at", { ascending: false })
+        .limit(10)
+        .then(({ data }) => setReviews((data as Review[]) || []));
+    } else {
+      setReviews([]);
+    }
+  }, [open, subService?.id]);
 
   if (!subService) return null;
 
@@ -136,6 +168,37 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
             ))}
           </div>
         </div>
+
+        {/* Reviews */}
+        {reviews.length > 0 && (
+          <div className="border-b px-5 py-5">
+            <div className="mb-3 flex items-center gap-2">
+              <Star className="h-4 w-4 fill-foreground text-foreground" />
+              <h3 className="text-base font-bold">Customer Reviews</h3>
+            </div>
+            <div className="space-y-4">
+              {reviews.map((r) => (
+                <div key={r.id} className="flex gap-3">
+                  <Avatar className="h-9 w-9 shrink-0">
+                    <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                      {r.customer_name.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold">{r.customer_name}</p>
+                      <span className="text-[10px] text-muted-foreground">
+                        {new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex gap-0.5">{renderStars(r.rating)}</div>
+                    {r.review_text && <p className="mt-1 text-sm text-muted-foreground">{r.review_text}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Please note */}
         <div className="border-b px-5 py-5">

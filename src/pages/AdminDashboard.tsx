@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Plus, Image, Upload } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
