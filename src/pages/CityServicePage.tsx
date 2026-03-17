@@ -233,11 +233,11 @@ const CityServicePage = () => {
         <div className="flex flex-col divide-y">
           {(dbService ? dbService.subServices : config.services).map((s, i) => {
             const isDb = 'image_url' in s;
-            const name = isDb ? (s as any).name : (s as any).name;
+            const name = (s as any).name;
             const price = isDb ? (s as any).price_label : (s as any).price;
             const imageUrl = isDb ? (s as any).image_url : null;
             const subId = isDb ? (s as any).id : (s as any).subId;
-            const serviceSlug = isDb ? (dbService?.slug || "") : (s as any).slug;
+            const svcSlug = isDb ? (dbService?.slug || "") : (s as any).slug;
             const numericPrice = isDb ? (s as any).price : price?.replace(/[₹,+]/g, "");
             const rating = isDb ? (s as any).rating : null;
             const reviewCount = isDb ? (s as any).review_count : null;
@@ -252,7 +252,7 @@ const CityServicePage = () => {
                 onClick={() => {
                   if (isDb) {
                     setSelectedSub(s);
-                    setSelectedSlug(serviceSlug);
+                    setSelectedSlug(svcSlug);
                   }
                 }}
               >
@@ -284,7 +284,7 @@ const CityServicePage = () => {
                   className="shrink-0 rounded-full"
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/book?service=${serviceSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
+                    navigate(`/book?service=${svcSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
                   }}
                 >
                   Book Now

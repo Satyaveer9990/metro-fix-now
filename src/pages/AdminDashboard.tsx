@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Plus, Image, Upload } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +55,15 @@ interface AdminSubService {
   image_url: string | null;
 }
 
+interface AdminReview {
+  id: string;
+  sub_service_id: string;
+  customer_name: string;
+  rating: number;
+  review_text: string;
+  created_at: string;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -63,10 +72,12 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [services, setServices] = useState<AdminService[]>([]);
   const [subServices, setSubServices] = useState<AdminSubService[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews">("bookings");
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
   const [newService, setNewService] = useState({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
   const [newSubService, setNewSubService] = useState({ service_id: "", name: "", price: 0, price_label: "₹0", description: "" });
+  const [newReview, setNewReview] = useState({ sub_service_id: "", customer_name: "", rating: 5, review_text: "" });
   const [loading, setLoading] = useState(true);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -80,16 +91,18 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [bookingsRes, techRes, svcRes, subRes] = await Promise.all([
+    const [bookingsRes, techRes, svcRes, subRes, revRes] = await Promise.all([
       supabase.from("bookings").select("*").order("created_at", { ascending: false }),
       supabase.from("technicians").select("*").order("created_at", { ascending: false }),
       supabase.from("admin_services").select("*").order("created_at"),
       supabase.from("admin_sub_services").select("*").order("created_at"),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }),
     ]);
     if (bookingsRes.data) setBookings(bookingsRes.data as any);
     if (techRes.data) setTechnicians(techRes.data as any);
     if (svcRes.data) setServices(svcRes.data as any);
     if (subRes.data) setSubServices(subRes.data as any);
+    if (revRes.data) setReviews(revRes.data as any);
     setLoading(false);
   };
 
@@ -224,6 +237,29 @@ const AdminDashboard = () => {
     }
   };
 
+  const addReview = async () => {
+    if (!newReview.sub_service_id || !newReview.customer_name) return;
+    const { data, error } = await supabase.from("reviews").insert({
+      sub_service_id: newReview.sub_service_id,
+      customer_name: newReview.customer_name,
+      rating: newReview.rating,
+      review_text: newReview.review_text,
+    }).select().single();
+    if (!error && data) {
+      setReviews((prev) => [data as any, ...prev]);
+      setNewReview({ sub_service_id: "", customer_name: "", rating: 5, review_text: "" });
+      toast({ title: "Review added" });
+    }
+  };
+
+  const deleteReview = async (id: string) => {
+    const { error } = await supabase.from("reviews").delete().eq("id", id);
+    if (!error) {
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      toast({ title: "Review deleted" });
+    }
+  };
+
   const handleLogout = () => {
     sessionStorage.removeItem("fixkaro_admin");
     navigate("/admin");
@@ -251,12 +287,12 @@ const AdminDashboard = () => {
       </header>
 
       <div className="border-b bg-card">
-        <div className="container flex gap-1 py-1">
-          {(["bookings", "technicians", "services"] as const).map((tab) => (
+        <div className="container flex gap-1 overflow-x-auto py-1">
+          {(["bookings", "technicians", "services", "reviews"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
+              className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
                 activeTab === tab ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary"
               }`}
             >
@@ -496,6 +532,78 @@ const AdminDashboard = () => {
                 <p className="text-sm font-medium">Uploading image...</p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ===== REVIEWS ===== */}
+        {activeTab === "reviews" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Reviews ({reviews.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Review</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Add Review</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-xs">Service → Sub-Service</Label>
+                      <Select value={newReview.sub_service_id} onValueChange={(v) => setNewReview({ ...newReview, sub_service_id: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select sub-service" /></SelectTrigger>
+                        <SelectContent>
+                          {services.map((svc) => (
+                            subServices.filter((sub) => sub.service_id === svc.id).map((sub) => (
+                              <SelectItem key={sub.id} value={sub.id}>{svc.name} → {sub.name}</SelectItem>
+                            ))
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div><Label className="text-xs">Customer Name</Label><Input className="mt-1" placeholder="Rahul Sharma" value={newReview.customer_name} onChange={(e) => setNewReview({ ...newReview, customer_name: e.target.value })} /></div>
+                    <div>
+                      <Label className="text-xs">Rating</Label>
+                      <div className="mt-1 flex gap-1">
+                        {[1, 2, 3, 4, 5].map((r) => (
+                          <button key={r} onClick={() => setNewReview({ ...newReview, rating: r })} className="p-0.5">
+                            <Star className={`h-6 w-6 ${r <= newReview.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div><Label className="text-xs">Review Text</Label><Input className="mt-1" placeholder="Great service..." value={newReview.review_text} onChange={(e) => setNewReview({ ...newReview, review_text: e.target.value })} /></div>
+                    <Button className="w-full" onClick={addReview}>Add Review</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {reviews.map((r) => {
+                const sub = subServices.find((s) => s.id === r.sub_service_id);
+                const svc = sub ? services.find((s) => s.id === sub.service_id) : null;
+                return (
+                  <div key={r.id} className="flex items-start gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+                      <MessageSquare className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold">{r.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{svc?.name} → {sub?.name}</p>
+                      <div className="mt-0.5 flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className={`h-3 w-3 ${s <= r.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+                        ))}
+                      </div>
+                      {r.review_text && <p className="mt-1 text-xs text-muted-foreground">{r.review_text}</p>}
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0 text-destructive" onClick={() => deleteReview(r.id)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                );
+              })}
+              {reviews.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No reviews yet</p>}
+            </div>
           </div>
         )}
       </div>
