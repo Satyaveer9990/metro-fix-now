@@ -237,6 +237,29 @@ const AdminDashboard = () => {
     }
   };
 
+  const addReview = async () => {
+    if (!newReview.sub_service_id || !newReview.customer_name) return;
+    const { data, error } = await supabase.from("reviews").insert({
+      sub_service_id: newReview.sub_service_id,
+      customer_name: newReview.customer_name,
+      rating: newReview.rating,
+      review_text: newReview.review_text,
+    }).select().single();
+    if (!error && data) {
+      setReviews((prev) => [data as any, ...prev]);
+      setNewReview({ sub_service_id: "", customer_name: "", rating: 5, review_text: "" });
+      toast({ title: "Review added" });
+    }
+  };
+
+  const deleteReview = async (id: string) => {
+    const { error } = await supabase.from("reviews").delete().eq("id", id);
+    if (!error) {
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      toast({ title: "Review deleted" });
+    }
+  };
+
   const handleLogout = () => {
     sessionStorage.removeItem("fixkaro_admin");
     navigate("/admin");
