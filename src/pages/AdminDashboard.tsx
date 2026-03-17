@@ -55,6 +55,15 @@ interface AdminSubService {
   image_url: string | null;
 }
 
+interface AdminReview {
+  id: string;
+  sub_service_id: string;
+  customer_name: string;
+  rating: number;
+  review_text: string;
+  created_at: string;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
