@@ -534,6 +534,78 @@ const AdminDashboard = () => {
             )}
           </div>
         )}
+
+        {/* ===== REVIEWS ===== */}
+        {activeTab === "reviews" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Reviews ({reviews.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Review</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Add Review</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-xs">Service → Sub-Service</Label>
+                      <Select value={newReview.sub_service_id} onValueChange={(v) => setNewReview({ ...newReview, sub_service_id: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select sub-service" /></SelectTrigger>
+                        <SelectContent>
+                          {services.map((svc) => (
+                            subServices.filter((sub) => sub.service_id === svc.id).map((sub) => (
+                              <SelectItem key={sub.id} value={sub.id}>{svc.name} → {sub.name}</SelectItem>
+                            ))
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div><Label className="text-xs">Customer Name</Label><Input className="mt-1" placeholder="Rahul Sharma" value={newReview.customer_name} onChange={(e) => setNewReview({ ...newReview, customer_name: e.target.value })} /></div>
+                    <div>
+                      <Label className="text-xs">Rating</Label>
+                      <div className="mt-1 flex gap-1">
+                        {[1, 2, 3, 4, 5].map((r) => (
+                          <button key={r} onClick={() => setNewReview({ ...newReview, rating: r })} className="p-0.5">
+                            <Star className={`h-6 w-6 ${r <= newReview.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div><Label className="text-xs">Review Text</Label><Input className="mt-1" placeholder="Great service..." value={newReview.review_text} onChange={(e) => setNewReview({ ...newReview, review_text: e.target.value })} /></div>
+                    <Button className="w-full" onClick={addReview}>Add Review</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {reviews.map((r) => {
+                const sub = subServices.find((s) => s.id === r.sub_service_id);
+                const svc = sub ? services.find((s) => s.id === sub.service_id) : null;
+                return (
+                  <div key={r.id} className="flex items-start gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+                      <MessageSquare className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold">{r.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{svc?.name} → {sub?.name}</p>
+                      <div className="mt-0.5 flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className={`h-3 w-3 ${s <= r.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`} />
+                        ))}
+                      </div>
+                      {r.review_text && <p className="mt-1 text-xs text-muted-foreground">{r.review_text}</p>}
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0 text-destructive" onClick={() => deleteReview(r.id)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                );
+              })}
+              {reviews.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No reviews yet</p>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
