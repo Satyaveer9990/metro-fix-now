@@ -287,12 +287,12 @@ const AdminDashboard = () => {
       </header>
 
       <div className="border-b bg-card">
-        <div className="container flex gap-1 py-1">
-          {(["bookings", "technicians", "services"] as const).map((tab) => (
+        <div className="container flex gap-1 overflow-x-auto py-1">
+          {(["bookings", "technicians", "services", "reviews"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
+              className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
                 activeTab === tab ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary"
               }`}
             >
