@@ -265,6 +265,13 @@ const AdminDashboard = () => {
     navigate("/admin");
   };
 
+  const sendWhatsAppLead = (booking: BookingItem, techPhone?: string) => {
+    const lead = `*Lead*\n\n*Customer Name :* ${booking.customer_name}\n*Phone :* ${booking.phone}\n*Service :* ${booking.service_name}\n*Work Date :* ${booking.booking_date}\n*Work Time :* ${booking.booking_time}\n*Address :* ${booking.address}, ${booking.city}${booking.price ? `\n*Price :* ₹${booking.price}` : ""}`;
+    const phone = techPhone ? techPhone.replace(/\D/g, "") : "";
+    const url = `https://wa.me/${phone.startsWith("91") ? phone : "91" + phone}?text=${encodeURIComponent(lead)}`;
+    window.open(url, "_blank");
+  };
+
   const statusColor: Record<string, string> = {
     Pending: "bg-warning/15 text-warning border-warning/30",
     Assigned: "bg-foreground/10 text-foreground border-foreground/20",
