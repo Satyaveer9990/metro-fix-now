@@ -103,6 +103,8 @@ const renderStars = (rating: number) => {
 
 const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: SubServiceDetailSheetProps) => {
   const navigate = useNavigate();
+  const { addItem, items } = useCart();
+  const { toast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
 
   useEffect(() => {
