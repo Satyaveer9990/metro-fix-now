@@ -379,6 +379,7 @@ const CityServicePage = () => {
         subService={selectedSub}
         serviceSlug={selectedSlug}
       />
+      <CartBar />
       <Footer />
       <BottomNav />
     </div>
