@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, CalendarIcon, MapPin, CheckCircle2, Clock, Minus, Plus, Trash2, ShoppingCart } from "lucide-react";
+import { ArrowLeft, CalendarIcon, MapPin, CheckCircle2, Clock, Minus, Plus, Trash2, ShoppingCart, Tag, Building, Navigation } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { cities } from "@/data/services";
@@ -29,7 +29,6 @@ const BookingPage = () => {
   const { toast } = useToast();
   const { items, totalPrice, totalItems, updateQuantity, removeItem, clearCart } = useCart();
 
-  // Fallback for direct URL access (old flow)
   const directName = searchParams.get("name");
   const directPrice = searchParams.get("price");
   const directSlug = searchParams.get("service");
@@ -41,11 +40,10 @@ const BookingPage = () => {
       ? [{ id: "direct", name: directName, price: Number(directPrice) || 0, price_label: `₹${directPrice}+`, image_url: null, serviceSlug: directSlug || "", quantity: 1 }]
       : [];
 
-  const finalTotal = hasCartItems ? totalPrice : Number(directPrice) || 0;
-  const serviceNames = displayItems.map((i) => i.name).join(", ");
-
   const [step, setStep] = useState(1);
+  const [flatNo, setFlatNo] = useState("");
   const [address, setAddress] = useState("");
+  const [landmark, setLandmark] = useState("");
   const [city, setCity] = useState("");
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
@@ -54,28 +52,97 @@ const BookingPage = () => {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [loading, setLoading] = useState(false);
 
+  // Promo code state
+  const [promoCode, setPromoCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState<{ code: string; discount_percent: number; max_discount: number | null } | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+  const [promoError, setPromoError] = useState("");
+
+  const rawTotal = hasCartItems ? totalPrice : Number(directPrice) || 0;
+  
+  // Calculate discount
+  let discountAmount = 0;
+  if (promoApplied) {
+    discountAmount = Math.round((rawTotal * promoApplied.discount_percent) / 100);
+    if (promoApplied.max_discount && discountAmount > promoApplied.max_discount) {
+      discountAmount = promoApplied.max_discount;
+    }
+  }
+  const finalTotal = rawTotal - discountAmount;
+
+  const serviceNames = displayItems.map((i) => i.name).join(", ");
   const totalSteps = 4;
+
+  const fullAddress = [flatNo, address, landmark].filter(Boolean).join(", ");
 
   const canProceed = () => {
     switch (step) {
       case 1: return displayItems.length > 0;
-      case 2: return address.trim().length > 5 && city.length > 0;
+      case 2: return address.trim().length > 3 && city.length > 0;
       case 3: return !!date && !!time;
       case 4: return name.trim().length > 1 && /^[6-9]\d{9}$/.test(phone);
       default: return true;
     }
   };
 
+  const applyPromoCode = async () => {
+    if (!promoCode.trim()) return;
+    setPromoLoading(true);
+    setPromoError("");
+    try {
+      const { data, error } = await supabase
+        .from("coupons")
+        .select("*")
+        .eq("code", promoCode.trim().toUpperCase())
+        .eq("is_active", true)
+        .single();
+
+      if (error || !data) {
+        setPromoError("Invalid or expired coupon code");
+        setPromoApplied(null);
+        return;
+      }
+
+      if (data.expires_at && new Date(data.expires_at) < new Date()) {
+        setPromoError("This coupon has expired");
+        setPromoApplied(null);
+        return;
+      }
+
+      if (data.min_order && rawTotal < Number(data.min_order)) {
+        setPromoError(`Minimum order ₹${data.min_order} required`);
+        setPromoApplied(null);
+        return;
+      }
+
+      setPromoApplied({
+        code: data.code,
+        discount_percent: data.discount_percent,
+        max_discount: data.max_discount ? Number(data.max_discount) : null,
+      });
+      toast({ title: "Coupon Applied! 🎉", description: `${data.discount_percent}% discount applied` });
+    } catch {
+      setPromoError("Something went wrong");
+    } finally {
+      setPromoLoading(false);
+    }
+  };
+
+  const removePromo = () => {
+    setPromoApplied(null);
+    setPromoCode("");
+    setPromoError("");
+  };
+
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      // Create one booking per cart item
       const bookings = displayItems.map((item) => ({
         customer_name: name,
         phone,
         service_type: item.serviceSlug,
         service_name: item.name,
-        address,
+        address: fullAddress,
         city,
         booking_date: date ? format(date, "yyyy-MM-dd") : "",
         booking_time: time,
@@ -144,7 +211,7 @@ const BookingPage = () => {
 
       <div className="container py-6">
         <AnimatePresence mode="wait">
-          {/* Step 1: Cart Review */}
+          {/* Step 1: Cart Review + Promo Code */}
           {step === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-semibold">
@@ -182,9 +249,55 @@ const BookingPage = () => {
                   </div>
                 ))}
               </div>
-              <div className="flex justify-between rounded-xl bg-secondary p-4">
-                <span className="text-sm font-medium">Total</span>
-                <span className="text-lg font-bold">₹{finalTotal}</span>
+
+              {/* Promo Code Section */}
+              <div className="rounded-xl border bg-card p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Tag className="h-4 w-4 text-primary" /> Promo Code
+                </div>
+                {promoApplied ? (
+                  <div className="flex items-center justify-between rounded-lg border border-green-500/30 bg-green-50 dark:bg-green-950/20 p-3">
+                    <div>
+                      <p className="text-sm font-bold text-green-700 dark:text-green-400">{promoApplied.code}</p>
+                      <p className="text-xs text-green-600 dark:text-green-500">{promoApplied.discount_percent}% off · You save ₹{discountAmount}</p>
+                    </div>
+                    <button onClick={removePromo} className="text-xs font-medium text-destructive hover:underline">Remove</button>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter coupon code"
+                        value={promoCode}
+                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(""); }}
+                        className="flex-1 uppercase"
+                        maxLength={20}
+                      />
+                      <Button variant="outline" size="sm" onClick={applyPromoCode} disabled={promoLoading || !promoCode.trim()}>
+                        {promoLoading ? "..." : "Apply"}
+                      </Button>
+                    </div>
+                    {promoError && <p className="mt-1.5 text-xs text-destructive">{promoError}</p>}
+                  </div>
+                )}
+              </div>
+
+              {/* Total */}
+              <div className="rounded-xl bg-secondary p-4 space-y-1">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="font-medium">₹{rawTotal}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Discount ({promoApplied?.code})</span>
+                    <span>-₹{discountAmount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-border pt-1">
+                  <span className="text-sm font-bold">Total</span>
+                  <span className="text-lg font-bold">₹{finalTotal}</span>
+                </div>
               </div>
             </motion.div>
           )}
@@ -197,8 +310,22 @@ const BookingPage = () => {
               </div>
               <div className="space-y-3">
                 <div>
-                  <Label htmlFor="address" className="text-xs">Full Address</Label>
-                  <Input id="address" placeholder="House no, Street, Landmark" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1" />
+                  <Label htmlFor="flatNo" className="text-xs flex items-center gap-1.5">
+                    <Building className="h-3.5 w-3.5 text-muted-foreground" /> Flat No / House No
+                  </Label>
+                  <Input id="flatNo" placeholder="e.g. B-204, Flat 12" value={flatNo} onChange={(e) => setFlatNo(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="address" className="text-xs flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-muted-foreground" /> Street / Colony / Area
+                  </Label>
+                  <Input id="address" placeholder="Street, Colony, Sector" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="landmark" className="text-xs flex items-center gap-1.5">
+                    <Navigation className="h-3.5 w-3.5 text-muted-foreground" /> Near Landmark
+                  </Label>
+                  <Input id="landmark" placeholder="Near school, hospital, metro station" value={landmark} onChange={(e) => setLandmark(e.target.value)} className="mt-1" />
                 </div>
                 <div>
                   <Label className="text-xs">City</Label>
@@ -288,11 +415,17 @@ const BookingPage = () => {
                     </div>
                   ))}
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-green-600">
+                    <span>Discount ({promoApplied?.code})</span>
+                    <span>-₹{discountAmount}</span>
+                  </div>
+                )}
                 <div className="border-t pt-2 flex justify-between">
                   <span className="font-bold">Total</span>
                   <span className="font-bold text-primary">₹{finalTotal}</span>
                 </div>
-                <div className="border-t pt-2 flex justify-between"><span className="text-muted-foreground">Address</span><span className="text-right max-w-[60%] font-medium">{address}, {city}</span></div>
+                <div className="border-t pt-2 flex justify-between"><span className="text-muted-foreground">Address</span><span className="text-right max-w-[60%] font-medium">{fullAddress}, {city}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date ? format(date, "PPP") : ""}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Time</span><span className="font-medium">{time}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium">{name}</span></div>
