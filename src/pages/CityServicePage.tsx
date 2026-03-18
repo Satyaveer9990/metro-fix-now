@@ -283,17 +283,33 @@ const CityServicePage = () => {
                   <p className="mt-1 text-sm font-bold text-primary">{price}</p>
                 </div>
 
-                {/* Book button */}
-                <Button
-                  size="sm"
-                  className="shrink-0 rounded-full"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/book?service=${svcSlug}&sub=${subId}&name=${encodeURIComponent(name)}&price=${numericPrice}`);
-                  }}
-                >
-                  Book Now
-                </Button>
+                {/* Add to cart button */}
+                {(() => {
+                  const inCart = items.some((ci) => ci.id === subId);
+                  return (
+                    <Button
+                      variant={inCart ? "secondary" : "default"}
+                      size="sm"
+                      className={`shrink-0 rounded-full ${inCart ? "text-primary" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!inCart) {
+                          addItem({
+                            id: subId,
+                            name,
+                            price: Number(numericPrice) || 0,
+                            price_label: price,
+                            image_url: imageUrl,
+                            serviceSlug: svcSlug,
+                          });
+                          toast({ title: `${name} added to cart`, description: price });
+                        }
+                      }}
+                    >
+                      {inCart ? <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5" /> Added</span> : "Add"}
+                    </Button>
+                  );
+                })()}
               </motion.div>
             );
           })}
