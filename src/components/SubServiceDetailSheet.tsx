@@ -179,13 +179,11 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
           </div>
           <Button
             size="sm"
-            className="rounded-full px-6"
-            onClick={() => {
-              onOpenChange(false);
-              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
-            }}
+            variant={inCart ? "secondary" : "default"}
+            className={`rounded-full px-6 ${inCart ? "text-primary" : ""}`}
+            onClick={handleAddToCart}
           >
-            Book Now
+            {inCart ? <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5" /> Added</span> : "Add to Cart"}
           </Button>
         </div>
 
