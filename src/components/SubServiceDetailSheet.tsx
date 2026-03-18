@@ -1,11 +1,13 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Star, CheckCircle2, Shield, Clock, Sparkles, Droplets, Plug, FolderOpen, Thermometer, Filter, PipetteIcon, Wrench, LucideIcon } from "lucide-react";
+import { Star, CheckCircle2, Shield, Clock, Sparkles, Droplets, Plug, FolderOpen, Thermometer, Filter, PipetteIcon, Wrench, LucideIcon, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useCart } from "@/contexts/CartContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface SubServiceInfo {
   id: string;
@@ -101,6 +103,8 @@ const renderStars = (rating: number) => {
 
 const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: SubServiceDetailSheetProps) => {
   const navigate = useNavigate();
+  const { addItem, items } = useCart();
+  const { toast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
 
   useEffect(() => {
@@ -122,6 +126,21 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
   const highlights = getHighlights(subService.name);
   const requirements = getRequirements(subService.name);
   const faqs = getFaqs(subService.name);
+  const inCart = items.some((i) => i.id === subService.id);
+
+  const handleAddToCart = () => {
+    if (!inCart) {
+      addItem({
+        id: subService.id,
+        name: subService.name,
+        price: subService.price,
+        price_label: subService.price_label,
+        image_url: subService.image_url,
+        serviceSlug,
+      });
+      toast({ title: `${subService.name} added to cart`, description: subService.price_label });
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -160,13 +179,11 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
           </div>
           <Button
             size="sm"
-            className="rounded-full px-6"
-            onClick={() => {
-              onOpenChange(false);
-              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
-            }}
+            variant={inCart ? "secondary" : "default"}
+            className={`rounded-full px-6 ${inCart ? "text-primary" : ""}`}
+            onClick={handleAddToCart}
           >
-            Book Now
+            {inCart ? <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5" /> Added</span> : "Add to Cart"}
           </Button>
         </div>
 
@@ -285,12 +302,13 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
         <div className="sticky bottom-0 border-t bg-background px-5 py-4">
           <Button
             className="w-full rounded-full"
+            variant={inCart ? "secondary" : "default"}
             onClick={() => {
+              if (!inCart) handleAddToCart();
               onOpenChange(false);
-              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
             }}
           >
-            Book {subService.name} — {subService.price_label}
+            {inCart ? `✓ Added — ${subService.price_label}` : `Add ${subService.name} — ${subService.price_label}`}
           </Button>
         </div>
       </SheetContent>

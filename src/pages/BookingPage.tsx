@@ -2,20 +2,20 @@ import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, CalendarIcon, MapPin, CheckCircle2, Clock } from "lucide-react";
+import { ArrowLeft, CalendarIcon, MapPin, CheckCircle2, Clock, Minus, Plus, Trash2, ShoppingCart } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { cities } from "@/data/services";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useCart } from "@/contexts/CartContext";
 
 const timeSlots = [
   "09:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
@@ -27,10 +27,22 @@ const BookingPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { items, totalPrice, totalItems, updateQuantity, removeItem, clearCart } = useCart();
 
-  const serviceName = searchParams.get("name") || "Service";
-  const serviceSlug = searchParams.get("service") || "";
-  const price = searchParams.get("price") || "0";
+  // Fallback for direct URL access (old flow)
+  const directName = searchParams.get("name");
+  const directPrice = searchParams.get("price");
+  const directSlug = searchParams.get("service");
+
+  const hasCartItems = items.length > 0;
+  const displayItems = hasCartItems
+    ? items
+    : directName
+      ? [{ id: "direct", name: directName, price: Number(directPrice) || 0, price_label: `₹${directPrice}+`, image_url: null, serviceSlug: directSlug || "", quantity: 1 }]
+      : [];
+
+  const finalTotal = hasCartItems ? totalPrice : Number(directPrice) || 0;
+  const serviceNames = displayItems.map((i) => i.name).join(", ");
 
   const [step, setStep] = useState(1);
   const [address, setAddress] = useState("");
@@ -46,9 +58,10 @@ const BookingPage = () => {
 
   const canProceed = () => {
     switch (step) {
-      case 1: return address.trim().length > 5 && city.length > 0;
-      case 2: return !!date && !!time;
-      case 3: return name.trim().length > 1 && /^[6-9]\d{9}$/.test(phone);
+      case 1: return displayItems.length > 0;
+      case 2: return address.trim().length > 5 && city.length > 0;
+      case 3: return !!date && !!time;
+      case 4: return name.trim().length > 1 && /^[6-9]\d{9}$/.test(phone);
       default: return true;
     }
   };
@@ -56,30 +69,32 @@ const BookingPage = () => {
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      const { error } = await supabase.from("bookings").insert({
+      // Create one booking per cart item
+      const bookings = displayItems.map((item) => ({
         customer_name: name,
         phone,
-        service_type: serviceSlug,
-        service_name: serviceName,
+        service_type: item.serviceSlug,
+        service_name: item.name,
         address,
         city,
         booking_date: date ? format(date, "yyyy-MM-dd") : "",
         booking_time: time,
         payment_method: paymentMethod,
-        price: Number(price),
-      });
+        price: item.price * (item.quantity || 1),
+      }));
 
+      const { error } = await supabase.from("bookings").insert(bookings);
       if (error) throw error;
 
-      // Save phone to localStorage so MyBookings can filter by it
       const savedPhones: string[] = JSON.parse(localStorage.getItem("fixkaro_phones") || "[]");
       if (!savedPhones.includes(phone)) {
         savedPhones.push(phone);
         localStorage.setItem("fixkaro_phones", JSON.stringify(savedPhones));
       }
 
-      setStep(5);
-      toast({ title: "Booking Confirmed! 🎉", description: `Your ${serviceName} is booked for ${date ? format(date, "PPP") : ""} at ${time}` });
+      clearCart();
+      setStep(6);
+      toast({ title: "Booking Confirmed! 🎉", description: `${displayItems.length} service(s) booked for ${date ? format(date, "PPP") : ""} at ${time}` });
     } catch (err) {
       console.error(err);
       toast({ title: "Booking failed", description: "Please try again", variant: "destructive" });
@@ -88,6 +103,21 @@ const BookingPage = () => {
     }
   };
 
+  if (displayItems.length === 0 && step === 1) {
+    return (
+      <div className="min-h-screen pb-20 md:pb-0">
+        <Header />
+        <div className="container flex flex-col items-center justify-center py-20 text-center">
+          <ShoppingCart className="h-16 w-16 text-muted-foreground/30" />
+          <h2 className="mt-4 text-lg font-bold">Your cart is empty</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Add services to get started</p>
+          <Button className="mt-6 rounded-full" onClick={() => navigate("/")}>Browse Services</Button>
+        </div>
+        <BottomNav />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <Header />
@@ -95,18 +125,18 @@ const BookingPage = () => {
       {/* Top bar */}
       <div className="border-b bg-card">
         <div className="container flex items-center gap-3 py-4">
-          <button onClick={() => (step > 1 && step < 5 ? setStep(step - 1) : navigate(-1))} className="rounded-full p-1.5 hover:bg-secondary">
+          <button onClick={() => (step > 1 && step < 6 ? setStep(step - 1) : navigate(-1))} className="rounded-full p-1.5 hover:bg-secondary">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-base font-bold">{step === 5 ? "Booking Confirmed" : `Book ${serviceName}`}</h1>
-            {step < 5 && <p className="text-xs text-muted-foreground">Step {step} of {totalSteps}</p>}
+            <h1 className="text-base font-bold">{step === 6 ? "Booking Confirmed" : "Book Services"}</h1>
+            {step < 6 && <p className="text-xs text-muted-foreground">Step {step} of {totalSteps + 1}</p>}
           </div>
         </div>
-        {step < 5 && (
+        {step < 6 && (
           <div className="container pb-3">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / totalSteps) * 100}%` }} />
+              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / (totalSteps + 1)) * 100}%` }} />
             </div>
           </div>
         )}
@@ -114,8 +144,54 @@ const BookingPage = () => {
 
       <div className="container py-6">
         <AnimatePresence mode="wait">
+          {/* Step 1: Cart Review */}
           {step === 1 && (
-            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <ShoppingCart className="h-4 w-4 text-primary" /> Review Your Cart
+              </div>
+              <div className="flex flex-col divide-y rounded-xl border bg-card">
+                {displayItems.map((item) => (
+                  <div key={item.id} className="flex items-center gap-3 p-4">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt={item.name} className="h-14 w-14 rounded-lg object-cover" />
+                    ) : (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-muted text-lg">🔧</div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold truncate">{item.name}</p>
+                      <p className="text-sm font-bold text-primary">₹{item.price * item.quantity}</p>
+                    </div>
+                    {hasCartItems && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-secondary"
+                        >
+                          {item.quantity === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
+                        </button>
+                        <span className="w-5 text-center text-sm font-bold">{item.quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-secondary"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between rounded-xl bg-secondary p-4">
+                <span className="text-sm font-medium">Total</span>
+                <span className="text-lg font-bold">₹{finalTotal}</span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 2: Address */}
+          {step === 2 && (
+            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4 text-primary" /> Enter Your Location
               </div>
@@ -137,8 +213,9 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {step === 2 && (
-            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+          {/* Step 3: Date & Time */}
+          {step === 3 && (
+            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <CalendarIcon className="h-4 w-4 text-primary" /> Select Date & Time
               </div>
@@ -176,8 +253,9 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {step === 3 && (
-            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+          {/* Step 4: Details */}
+          {step === 4 && (
+            <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-primary" /> Your Details
               </div>
@@ -194,14 +272,26 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {step === 4 && (
-            <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+          {/* Step 5: Confirm */}
+          {step === 5 && (
+            <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-primary" /> Confirm Booking
               </div>
               <div className="rounded-xl border bg-card p-4 space-y-3 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">Service</span><span className="font-semibold">{serviceName}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-bold text-primary">₹{price}+</span></div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-2">Services</p>
+                  {displayItems.map((item) => (
+                    <div key={item.id} className="flex justify-between py-1">
+                      <span className="font-medium">{item.name} {item.quantity > 1 ? `×${item.quantity}` : ""}</span>
+                      <span className="font-semibold">₹{item.price * item.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t pt-2 flex justify-between">
+                  <span className="font-bold">Total</span>
+                  <span className="font-bold text-primary">₹{finalTotal}</span>
+                </div>
                 <div className="border-t pt-2 flex justify-between"><span className="text-muted-foreground">Address</span><span className="text-right max-w-[60%] font-medium">{address}, {city}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date ? format(date, "PPP") : ""}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Time</span><span className="font-medium">{time}</span></div>
@@ -231,14 +321,15 @@ const BookingPage = () => {
             </motion.div>
           )}
 
-          {step === 5 && (
-            <motion.div key="step5" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-10 text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success/10">
-                <CheckCircle2 className="h-10 w-10 text-success" />
+          {/* Step 6: Success */}
+          {step === 6 && (
+            <motion.div key="step6" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-10 text-center">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-500/10">
+                <CheckCircle2 className="h-10 w-10 text-green-500" />
               </div>
               <h2 className="mt-4 text-xl font-bold">Booking Confirmed!</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Your {serviceName} has been booked for{" "}
+                {displayItems.length > 0 ? `${displayItems.length} service(s)` : "Your service"} booked for{" "}
                 <span className="font-semibold text-foreground">{date ? format(date, "PPP") : ""}</span> at{" "}
                 <span className="font-semibold text-foreground">{time}</span>
               </p>
@@ -254,22 +345,21 @@ const BookingPage = () => {
           )}
         </AnimatePresence>
 
-        {step < 5 && (
+        {step < 6 && (
           <div className="mt-8">
-            {step < 4 ? (
+            {step < 5 ? (
               <Button className="w-full rounded-full" size="lg" disabled={!canProceed()} onClick={() => setStep(step + 1)}>
                 Continue
               </Button>
             ) : (
               <Button className="w-full rounded-full" size="lg" onClick={handleConfirm} disabled={loading}>
-                {loading ? "Booking..." : "Confirm & Book"}
+                {loading ? "Booking..." : `Confirm & Book — ₹${finalTotal}`}
               </Button>
             )}
           </div>
         )}
       </div>
 
-      
       <BottomNav />
     </div>
   );
