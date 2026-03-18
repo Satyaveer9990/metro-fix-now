@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare, Send } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare, Send, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,8 +72,10 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [services, setServices] = useState<AdminService[]>([]);
   const [subServices, setSubServices] = useState<AdminSubService[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons">("bookings");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [coupons, setCoupons] = useState<any[]>([]);
+  const [newCoupon, setNewCoupon] = useState({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
   const [newService, setNewService] = useState({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
   const [newSubService, setNewSubService] = useState({ service_id: "", name: "", price: 0, price_label: "₹0", description: "" });
@@ -91,18 +93,20 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [bookingsRes, techRes, svcRes, subRes, revRes] = await Promise.all([
+    const [bookingsRes, techRes, svcRes, subRes, revRes, couponRes] = await Promise.all([
       supabase.from("bookings").select("*").order("created_at", { ascending: false }),
       supabase.from("technicians").select("*").order("created_at", { ascending: false }),
       supabase.from("admin_services").select("*").order("created_at"),
       supabase.from("admin_sub_services").select("*").order("created_at"),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }),
+      supabase.from("coupons").select("*").order("created_at", { ascending: false }),
     ]);
     if (bookingsRes.data) setBookings(bookingsRes.data as any);
     if (techRes.data) setTechnicians(techRes.data as any);
     if (svcRes.data) setServices(svcRes.data as any);
     if (subRes.data) setSubServices(subRes.data as any);
     if (revRes.data) setReviews(revRes.data as any);
+    if (couponRes.data) setCoupons(couponRes.data as any);
     setLoading(false);
   };
 
@@ -295,7 +299,7 @@ const AdminDashboard = () => {
 
       <div className="border-b bg-card">
         <div className="container flex gap-1 overflow-x-auto py-1">
-          {(["bookings", "technicians", "services", "reviews"] as const).map((tab) => (
+          {(["bookings", "technicians", "services", "reviews", "coupons"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -633,6 +637,101 @@ const AdminDashboard = () => {
                 );
               })}
               {reviews.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No reviews yet</p>}
+            </div>
+          </div>
+        )}
+        {/* ===== COUPONS ===== */}
+        {activeTab === "coupons" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Coupons ({coupons.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Coupon</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Create Coupon</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div><Label className="text-xs">Coupon Code</Label><Input className="mt-1 uppercase" placeholder="e.g. SAVE20" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} maxLength={20} /></div>
+                    <div><Label className="text-xs">Discount %</Label><Input className="mt-1" type="number" min={1} max={100} value={newCoupon.discount_percent} onChange={(e) => setNewCoupon({ ...newCoupon, discount_percent: Number(e.target.value) })} /></div>
+                    <div><Label className="text-xs">Max Discount (₹) — leave empty for no limit</Label><Input className="mt-1" type="number" placeholder="e.g. 200" value={newCoupon.max_discount} onChange={(e) => setNewCoupon({ ...newCoupon, max_discount: e.target.value })} /></div>
+                    <div><Label className="text-xs">Min Order (₹)</Label><Input className="mt-1" type="number" placeholder="0" value={newCoupon.min_order} onChange={(e) => setNewCoupon({ ...newCoupon, min_order: e.target.value })} /></div>
+                    <div><Label className="text-xs">Expires At (optional)</Label><Input className="mt-1" type="date" value={newCoupon.expires_at} onChange={(e) => setNewCoupon({ ...newCoupon, expires_at: e.target.value })} /></div>
+                    <Button className="w-full" onClick={async () => {
+                      if (!newCoupon.code) return;
+                      const insertData: any = {
+                        code: newCoupon.code,
+                        discount_percent: newCoupon.discount_percent,
+                        min_order: Number(newCoupon.min_order) || 0,
+                        is_active: true,
+                      };
+                      if (newCoupon.max_discount) insertData.max_discount = Number(newCoupon.max_discount);
+                      if (newCoupon.expires_at) insertData.expires_at = new Date(newCoupon.expires_at).toISOString();
+                      const { data, error } = await supabase.from("coupons").insert(insertData).select().single();
+                      if (!error && data) {
+                        setCoupons((prev) => [data as any, ...prev]);
+                        setNewCoupon({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
+                        toast({ title: "Coupon created" });
+                      } else {
+                        toast({ title: "Failed to create coupon", description: error?.message, variant: "destructive" });
+                      }
+                    }}>Create Coupon</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {coupons.map((c) => (
+                <div key={c.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    <Tag className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold">{c.code}</p>
+                      <Badge variant={c.is_active ? "default" : "secondary"}>{c.is_active ? "Active" : "Inactive"}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {c.discount_percent}% off
+                      {c.max_discount ? ` · Max ₹${c.max_discount}` : ""}
+                      {c.min_order > 0 ? ` · Min ₹${c.min_order}` : ""}
+                      {c.expires_at ? ` · Expires ${new Date(c.expires_at).toLocaleDateString()}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={async () => {
+                        const newStatus = !c.is_active;
+                        const { error } = await supabase.from("coupons").update({ is_active: newStatus }).eq("id", c.id);
+                        if (!error) {
+                          setCoupons((prev) => prev.map((x: any) => x.id === c.id ? { ...x, is_active: newStatus } : x));
+                          toast({ title: newStatus ? "Coupon activated" : "Coupon deactivated" });
+                        }
+                      }}
+                    >
+                      {c.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-destructive"
+                      onClick={async () => {
+                        const { error } = await supabase.from("coupons").delete().eq("id", c.id);
+                        if (!error) {
+                          setCoupons((prev) => prev.filter((x: any) => x.id !== c.id));
+                          toast({ title: "Coupon deleted" });
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {coupons.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No coupons yet</p>}
             </div>
           </div>
         )}
