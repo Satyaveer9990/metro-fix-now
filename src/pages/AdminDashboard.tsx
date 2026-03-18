@@ -640,6 +640,101 @@ const AdminDashboard = () => {
             </div>
           </div>
         )}
+        {/* ===== COUPONS ===== */}
+        {activeTab === "coupons" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Coupons ({coupons.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Coupon</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Create Coupon</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div><Label className="text-xs">Coupon Code</Label><Input className="mt-1 uppercase" placeholder="e.g. SAVE20" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} maxLength={20} /></div>
+                    <div><Label className="text-xs">Discount %</Label><Input className="mt-1" type="number" min={1} max={100} value={newCoupon.discount_percent} onChange={(e) => setNewCoupon({ ...newCoupon, discount_percent: Number(e.target.value) })} /></div>
+                    <div><Label className="text-xs">Max Discount (₹) — leave empty for no limit</Label><Input className="mt-1" type="number" placeholder="e.g. 200" value={newCoupon.max_discount} onChange={(e) => setNewCoupon({ ...newCoupon, max_discount: e.target.value })} /></div>
+                    <div><Label className="text-xs">Min Order (₹)</Label><Input className="mt-1" type="number" placeholder="0" value={newCoupon.min_order} onChange={(e) => setNewCoupon({ ...newCoupon, min_order: e.target.value })} /></div>
+                    <div><Label className="text-xs">Expires At (optional)</Label><Input className="mt-1" type="date" value={newCoupon.expires_at} onChange={(e) => setNewCoupon({ ...newCoupon, expires_at: e.target.value })} /></div>
+                    <Button className="w-full" onClick={async () => {
+                      if (!newCoupon.code) return;
+                      const insertData: any = {
+                        code: newCoupon.code,
+                        discount_percent: newCoupon.discount_percent,
+                        min_order: Number(newCoupon.min_order) || 0,
+                        is_active: true,
+                      };
+                      if (newCoupon.max_discount) insertData.max_discount = Number(newCoupon.max_discount);
+                      if (newCoupon.expires_at) insertData.expires_at = new Date(newCoupon.expires_at).toISOString();
+                      const { data, error } = await supabase.from("coupons").insert(insertData).select().single();
+                      if (!error && data) {
+                        setCoupons((prev) => [data as any, ...prev]);
+                        setNewCoupon({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
+                        toast({ title: "Coupon created" });
+                      } else {
+                        toast({ title: "Failed to create coupon", description: error?.message, variant: "destructive" });
+                      }
+                    }}>Create Coupon</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {coupons.map((c) => (
+                <div key={c.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    <Tag className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold">{c.code}</p>
+                      <Badge variant={c.is_active ? "default" : "secondary"}>{c.is_active ? "Active" : "Inactive"}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {c.discount_percent}% off
+                      {c.max_discount ? ` · Max ₹${c.max_discount}` : ""}
+                      {c.min_order > 0 ? ` · Min ₹${c.min_order}` : ""}
+                      {c.expires_at ? ` · Expires ${new Date(c.expires_at).toLocaleDateString()}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={async () => {
+                        const newStatus = !c.is_active;
+                        const { error } = await supabase.from("coupons").update({ is_active: newStatus }).eq("id", c.id);
+                        if (!error) {
+                          setCoupons((prev) => prev.map((x: any) => x.id === c.id ? { ...x, is_active: newStatus } : x));
+                          toast({ title: newStatus ? "Coupon activated" : "Coupon deactivated" });
+                        }
+                      }}
+                    >
+                      {c.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-destructive"
+                      onClick={async () => {
+                        const { error } = await supabase.from("coupons").delete().eq("id", c.id);
+                        if (!error) {
+                          setCoupons((prev) => prev.filter((x: any) => x.id !== c.id));
+                          toast({ title: "Coupon deleted" });
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {coupons.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No coupons yet</p>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
