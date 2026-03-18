@@ -1,11 +1,13 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Star, CheckCircle2, Shield, Clock, Sparkles, Droplets, Plug, FolderOpen, Thermometer, Filter, PipetteIcon, Wrench, LucideIcon } from "lucide-react";
+import { Star, CheckCircle2, Shield, Clock, Sparkles, Droplets, Plug, FolderOpen, Thermometer, Filter, PipetteIcon, Wrench, LucideIcon, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useCart } from "@/contexts/CartContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface SubServiceInfo {
   id: string;
