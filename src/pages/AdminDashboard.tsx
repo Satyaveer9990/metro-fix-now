@@ -299,7 +299,7 @@ const AdminDashboard = () => {
 
       <div className="border-b bg-card">
         <div className="container flex gap-1 overflow-x-auto py-1">
-          {(["bookings", "technicians", "services", "reviews"] as const).map((tab) => (
+          {(["bookings", "technicians", "services", "reviews", "coupons"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
