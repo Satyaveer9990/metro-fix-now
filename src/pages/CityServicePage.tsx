@@ -121,6 +121,8 @@ const CityServicePage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { services: dbServices, loading: dbLoading } = useServices();
+  const { addItem, items } = useCart();
+  const { toast } = useToast();
   const [selectedSub, setSelectedSub] = useState<any>(null);
   const [selectedSlug, setSelectedSlug] = useState("");
 
