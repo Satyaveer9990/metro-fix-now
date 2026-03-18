@@ -302,12 +302,13 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
         <div className="sticky bottom-0 border-t bg-background px-5 py-4">
           <Button
             className="w-full rounded-full"
+            variant={inCart ? "secondary" : "default"}
             onClick={() => {
+              if (!inCart) handleAddToCart();
               onOpenChange(false);
-              navigate(`/book?service=${serviceSlug}&sub=${subService.id}&name=${encodeURIComponent(subService.name)}&price=${subService.price}`);
             }}
           >
-            Book {subService.name} — {subService.price_label}
+            {inCart ? `✓ Added — ${subService.price_label}` : `Add ${subService.name} — ${subService.price_label}`}
           </Button>
         </div>
       </SheetContent>
