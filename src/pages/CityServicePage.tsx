@@ -2,15 +2,18 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import CartBar from "@/components/CartBar";
 import Footer from "@/components/Footer";
 import SeoHead from "@/components/SeoHead";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { Shield, Clock, Star, CheckCircle2, Phone } from "lucide-react";
+import { Shield, Clock, Star, CheckCircle2, Phone, Check } from "lucide-react";
 import { motion } from "framer-motion";
 import { resolveAreaPage } from "@/data/gurgaonAreas";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useServices } from "@/hooks/useServices";
+import { useCart } from "@/contexts/CartContext";
+import { useToast } from "@/hooks/use-toast";
 import SubServiceDetailSheet from "@/components/SubServiceDetailSheet";
 
 interface CityServiceConfig {
