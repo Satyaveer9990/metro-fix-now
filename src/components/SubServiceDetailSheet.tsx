@@ -126,6 +126,21 @@ const SubServiceDetailSheet = ({ open, onOpenChange, subService, serviceSlug }: 
   const highlights = getHighlights(subService.name);
   const requirements = getRequirements(subService.name);
   const faqs = getFaqs(subService.name);
+  const inCart = items.some((i) => i.id === subService.id);
+
+  const handleAddToCart = () => {
+    if (!inCart) {
+      addItem({
+        id: subService.id,
+        name: subService.name,
+        price: subService.price,
+        price_label: subService.price_label,
+        image_url: subService.image_url,
+        serviceSlug,
+      });
+      toast({ title: `${subService.name} added to cart`, description: subService.price_label });
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
