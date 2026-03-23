@@ -95,13 +95,14 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [bookingsRes, techRes, svcRes, subRes, revRes, couponRes] = await Promise.all([
+    const [bookingsRes, techRes, svcRes, subRes, revRes, couponRes, vendorRes] = await Promise.all([
       supabase.from("bookings").select("*").order("created_at", { ascending: false }),
       supabase.from("technicians").select("*").order("created_at", { ascending: false }),
       supabase.from("admin_services").select("*").order("created_at"),
       supabase.from("admin_sub_services").select("*").order("created_at"),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }),
       supabase.from("coupons").select("*").order("created_at", { ascending: false }),
+      supabase.from("vendor_accounts").select("*").order("created_at", { ascending: false }),
     ]);
     if (bookingsRes.data) setBookings(bookingsRes.data as any);
     if (techRes.data) setTechnicians(techRes.data as any);
