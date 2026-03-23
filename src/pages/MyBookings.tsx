@@ -29,6 +29,7 @@ const statusColor: Record<string, string> = {
 const MyBookings = () => {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchBookings = async () => {
