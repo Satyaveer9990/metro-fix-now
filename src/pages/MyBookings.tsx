@@ -3,7 +3,9 @@ import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
-import { CalendarCheck, Clock, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CalendarCheck, Clock, User, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 
