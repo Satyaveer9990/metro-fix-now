@@ -72,9 +72,11 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [services, setServices] = useState<AdminService[]>([]);
   const [subServices, setSubServices] = useState<AdminSubService[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons" | "vendors">("bookings");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [newVendor, setNewVendor] = useState({ name: "", phone: "", password: "", city: "", skill: "" });
   const [newCoupon, setNewCoupon] = useState({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
   const [newService, setNewService] = useState({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
