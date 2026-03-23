@@ -95,6 +95,17 @@ const MyBookings = () => {
                     </div>
                   )}
                 </div>
+                {b.status === "Assigned" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 gap-1"
+                    onClick={() => navigate(`/track?booking=${b.id}&address=${encodeURIComponent(b.address + ", " + b.city)}`)}
+                  >
+                    <MapPin className="h-3.5 w-3.5" /> Track Vendor
+                  </Button>
+                )}
+                </div>
               </motion.div>
             ))}
           </div>
