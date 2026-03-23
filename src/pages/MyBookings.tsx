@@ -3,7 +3,9 @@ import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
-import { CalendarCheck, Clock, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CalendarCheck, Clock, User, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -27,6 +29,7 @@ const statusColor: Record<string, string> = {
 const MyBookings = () => {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchBookings = async () => {
@@ -92,6 +95,16 @@ const MyBookings = () => {
                     </div>
                   )}
                 </div>
+                {b.status === "Assigned" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 gap-1"
+                    onClick={() => navigate(`/track?booking=${b.id}&address=${encodeURIComponent(b.address + ", " + b.city)}`)}
+                  >
+                    <MapPin className="h-3.5 w-3.5" /> Track Vendor
+                  </Button>
+                )}
               </motion.div>
             ))}
           </div>

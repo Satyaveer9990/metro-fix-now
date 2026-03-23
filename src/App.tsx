@@ -12,6 +12,9 @@ import Profile from "./pages/Profile.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
 import AdminDashboard from "./pages/AdminDashboard.tsx";
 import CityServicePage from "./pages/CityServicePage.tsx";
+import VendorLogin from "./pages/VendorLogin.tsx";
+import VendorDashboard from "./pages/VendorDashboard.tsx";
+import TrackVendor from "./pages/TrackVendor.tsx";
 import { CartProvider } from "./contexts/CartContext";
 
 const queryClient = new QueryClient();
@@ -31,6 +34,9 @@ const App = () => (
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/vendor/login" element={<VendorLogin />} />
+          <Route path="/vendor/dashboard" element={<VendorDashboard />} />
+          <Route path="/track" element={<TrackVendor />} />
           {/* SEO city service pages */}
           <Route path="/services/:slug" element={<CityServicePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

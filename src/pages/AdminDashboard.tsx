@@ -72,9 +72,11 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [services, setServices] = useState<AdminService[]>([]);
   const [subServices, setSubServices] = useState<AdminSubService[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons" | "vendors">("bookings");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [newVendor, setNewVendor] = useState({ name: "", phone: "", password: "", city: "", skill: "" });
   const [newCoupon, setNewCoupon] = useState({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
   const [newService, setNewService] = useState({ name: "", slug: "", starting_price: "₹299", description: "", icon: "Wrench" });
@@ -93,13 +95,14 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [bookingsRes, techRes, svcRes, subRes, revRes, couponRes] = await Promise.all([
+    const [bookingsRes, techRes, svcRes, subRes, revRes, couponRes, vendorRes] = await Promise.all([
       supabase.from("bookings").select("*").order("created_at", { ascending: false }),
       supabase.from("technicians").select("*").order("created_at", { ascending: false }),
       supabase.from("admin_services").select("*").order("created_at"),
       supabase.from("admin_sub_services").select("*").order("created_at"),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }),
       supabase.from("coupons").select("*").order("created_at", { ascending: false }),
+      supabase.from("vendor_accounts").select("*").order("created_at", { ascending: false }),
     ]);
     if (bookingsRes.data) setBookings(bookingsRes.data as any);
     if (techRes.data) setTechnicians(techRes.data as any);
@@ -107,6 +110,7 @@ const AdminDashboard = () => {
     if (subRes.data) setSubServices(subRes.data as any);
     if (revRes.data) setReviews(revRes.data as any);
     if (couponRes.data) setCoupons(couponRes.data as any);
+    if (vendorRes.data) setVendors(vendorRes.data as any);
     setLoading(false);
   };
 
@@ -299,7 +303,7 @@ const AdminDashboard = () => {
 
       <div className="border-b bg-card">
         <div className="container flex gap-1 overflow-x-auto py-1">
-          {(["bookings", "technicians", "services", "reviews", "coupons"] as const).map((tab) => (
+          {(["bookings", "technicians", "services", "reviews", "coupons", "vendors"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -732,6 +736,113 @@ const AdminDashboard = () => {
                 </div>
               ))}
               {coupons.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No coupons yet</p>}
+            </div>
+          </div>
+        )}
+
+        {/* ===== VENDORS ===== */}
+        {activeTab === "vendors" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Vendors ({vendors.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Vendor</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Create Vendor Account</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div><Label className="text-xs">Name</Label><Input className="mt-1" placeholder="Vendor Name" value={newVendor.name} onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })} /></div>
+                    <div><Label className="text-xs">Phone</Label><Input className="mt-1" placeholder="9876543210" value={newVendor.phone} onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })} maxLength={10} /></div>
+                    <div><Label className="text-xs">Password</Label><Input className="mt-1" placeholder="Set password" value={newVendor.password} onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })} /></div>
+                    <div>
+                      <Label className="text-xs">Skill</Label>
+                      <Select value={newVendor.skill} onValueChange={(v) => setNewVendor({ ...newVendor, skill: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select skill" /></SelectTrigger>
+                        <SelectContent>
+                          {["AC", "Plumber", "Electrician", "Geyser", "Refrigerator", "Washing Machine", "RO"].map((s) => (
+                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">City</Label>
+                      <Select value={newVendor.city} onValueChange={(v) => setNewVendor({ ...newVendor, city: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select city" /></SelectTrigger>
+                        <SelectContent>
+                          {cities.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button className="w-full" onClick={async () => {
+                      if (!newVendor.name || !newVendor.phone || !newVendor.password || !newVendor.skill || !newVendor.city) return;
+                      const { data, error } = await supabase.from("vendor_accounts").insert({
+                        name: newVendor.name,
+                        phone: newVendor.phone,
+                        password: newVendor.password,
+                        skill: newVendor.skill,
+                        city: newVendor.city,
+                      }).select().single();
+                      if (!error && data) {
+                        setVendors((prev) => [data as any, ...prev]);
+                        setNewVendor({ name: "", phone: "", password: "", city: "", skill: "" });
+                        toast({ title: "Vendor created" });
+                      } else {
+                        toast({ title: "Failed", description: error?.message, variant: "destructive" });
+                      }
+                    }}>Create Vendor</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {vendors.map((v: any) => (
+                <div key={v.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <UserCheck className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold">{v.name}</p>
+                      <Badge variant={v.is_active ? "default" : "secondary"}>{v.is_active ? "Active" : "Inactive"}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{v.skill} · {v.city} · {v.phone}</p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={async () => {
+                        const newStatus = !v.is_active;
+                        const { error } = await supabase.from("vendor_accounts").update({ is_active: newStatus }).eq("id", v.id);
+                        if (!error) {
+                          setVendors((prev) => prev.map((x: any) => x.id === v.id ? { ...x, is_active: newStatus } : x));
+                          toast({ title: newStatus ? "Vendor activated" : "Vendor deactivated" });
+                        }
+                      }}
+                    >
+                      {v.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-destructive"
+                      onClick={async () => {
+                        const { error } = await supabase.from("vendor_accounts").delete().eq("id", v.id);
+                        if (!error) {
+                          setVendors((prev) => prev.filter((x: any) => x.id !== v.id));
+                          toast({ title: "Vendor deleted" });
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {vendors.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No vendors yet</p>}
             </div>
           </div>
         )}
