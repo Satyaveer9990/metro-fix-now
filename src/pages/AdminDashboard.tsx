@@ -110,6 +110,7 @@ const AdminDashboard = () => {
     if (subRes.data) setSubServices(subRes.data as any);
     if (revRes.data) setReviews(revRes.data as any);
     if (couponRes.data) setCoupons(couponRes.data as any);
+    if (vendorRes.data) setVendors(vendorRes.data as any);
     setLoading(false);
   };
 
