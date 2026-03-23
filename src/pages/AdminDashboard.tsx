@@ -739,6 +739,113 @@ const AdminDashboard = () => {
             </div>
           </div>
         )}
+
+        {/* ===== VENDORS ===== */}
+        {activeTab === "vendors" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold">Vendors ({vendors.length})</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm"><Plus className="mr-1 h-3.5 w-3.5" /> Add Vendor</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Create Vendor Account</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div><Label className="text-xs">Name</Label><Input className="mt-1" placeholder="Vendor Name" value={newVendor.name} onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })} /></div>
+                    <div><Label className="text-xs">Phone</Label><Input className="mt-1" placeholder="9876543210" value={newVendor.phone} onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })} maxLength={10} /></div>
+                    <div><Label className="text-xs">Password</Label><Input className="mt-1" placeholder="Set password" value={newVendor.password} onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })} /></div>
+                    <div>
+                      <Label className="text-xs">Skill</Label>
+                      <Select value={newVendor.skill} onValueChange={(v) => setNewVendor({ ...newVendor, skill: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select skill" /></SelectTrigger>
+                        <SelectContent>
+                          {["AC", "Plumber", "Electrician", "Geyser", "Refrigerator", "Washing Machine", "RO"].map((s) => (
+                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">City</Label>
+                      <Select value={newVendor.city} onValueChange={(v) => setNewVendor({ ...newVendor, city: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Select city" /></SelectTrigger>
+                        <SelectContent>
+                          {cities.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button className="w-full" onClick={async () => {
+                      if (!newVendor.name || !newVendor.phone || !newVendor.password || !newVendor.skill || !newVendor.city) return;
+                      const { data, error } = await supabase.from("vendor_accounts").insert({
+                        name: newVendor.name,
+                        phone: newVendor.phone,
+                        password: newVendor.password,
+                        skill: newVendor.skill,
+                        city: newVendor.city,
+                      }).select().single();
+                      if (!error && data) {
+                        setVendors((prev) => [data as any, ...prev]);
+                        setNewVendor({ name: "", phone: "", password: "", city: "", skill: "" });
+                        toast({ title: "Vendor created" });
+                      } else {
+                        toast({ title: "Failed", description: error?.message, variant: "destructive" });
+                      }
+                    }}>Create Vendor</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="space-y-3">
+              {vendors.map((v: any) => (
+                <div key={v.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <UserCheck className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold">{v.name}</p>
+                      <Badge variant={v.is_active ? "default" : "secondary"}>{v.is_active ? "Active" : "Inactive"}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{v.skill} · {v.city} · {v.phone}</p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={async () => {
+                        const newStatus = !v.is_active;
+                        const { error } = await supabase.from("vendor_accounts").update({ is_active: newStatus }).eq("id", v.id);
+                        if (!error) {
+                          setVendors((prev) => prev.map((x: any) => x.id === v.id ? { ...x, is_active: newStatus } : x));
+                          toast({ title: newStatus ? "Vendor activated" : "Vendor deactivated" });
+                        }
+                      }}
+                    >
+                      {v.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-destructive"
+                      onClick={async () => {
+                        const { error } = await supabase.from("vendor_accounts").delete().eq("id", v.id);
+                        if (!error) {
+                          setVendors((prev) => prev.filter((x: any) => x.id !== v.id));
+                          toast({ title: "Vendor deleted" });
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {vendors.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No vendors yet</p>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
