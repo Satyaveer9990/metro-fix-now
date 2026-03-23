@@ -105,7 +105,6 @@ const MyBookings = () => {
                     <MapPin className="h-3.5 w-3.5" /> Track Vendor
                   </Button>
                 )}
-                </div>
               </motion.div>
             ))}
           </div>
