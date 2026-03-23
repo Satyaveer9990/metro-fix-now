@@ -273,6 +273,81 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_accounts: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          password: string
+          phone: string
+          skill: string
+        }
+        Insert: {
+          city?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          password: string
+          phone: string
+          skill?: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          password?: string
+          phone?: string
+          skill?: string
+        }
+        Relationships: []
+      }
+      vendor_locations: {
+        Row: {
+          booking_id: string | null
+          id: string
+          lat: number
+          lng: number
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          booking_id?: string | null
+          id?: string
+          lat?: number
+          lng?: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          booking_id?: string | null
+          id?: string
+          lat?: number
+          lng?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_locations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_locations_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
