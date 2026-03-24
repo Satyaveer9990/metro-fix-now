@@ -356,6 +356,14 @@ const AdminDashboard = () => {
                           ))}
                         </SelectContent>
                       </Select>
+                      <Select onValueChange={(v) => assignTechnician(b.id, v)}>
+                        <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Assign Vendor" /></SelectTrigger>
+                        <SelectContent>
+                          {vendors.filter((v: any) => v.is_active).map((v: any) => (
+                            <SelectItem key={v.id} value={v.name}>{v.name} ({v.skill})</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Button variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => deleteBooking(b.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
