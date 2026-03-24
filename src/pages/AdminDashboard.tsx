@@ -349,14 +349,6 @@ const AdminDashboard = () => {
                         </SelectContent>
                       </Select>
                       <Select onValueChange={(v) => assignTechnician(b.id, v)}>
-                        <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Assign Tech" /></SelectTrigger>
-                        <SelectContent>
-                          {technicians.map((t) => (
-                            <SelectItem key={t.id} value={t.name}>{t.name} ({t.skill})</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Select onValueChange={(v) => assignTechnician(b.id, v)}>
                         <SelectTrigger className="h-8 w-40 text-xs"><SelectValue placeholder="Assign Vendor" /></SelectTrigger>
                         <SelectContent>
                           {vendors.filter((v: any) => v.is_active).map((v: any) => (
