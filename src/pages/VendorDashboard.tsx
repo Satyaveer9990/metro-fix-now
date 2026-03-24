@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, MapPin, Briefcase, IndianRupee, Navigation, StopCircle } from "lucide-react";
+import { LogOut, MapPin, Briefcase, IndianRupee, Navigation, StopCircle, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -27,8 +27,6 @@ interface JobItem {
   price: number | null;
   technician_name: string | null;
 }
-
-const MAPS_KEY = "AlzaSyBdAUy57Ymmr7131HraF9";
 
 const VendorDashboard = () => {
   const navigate = useNavigate();
@@ -68,6 +66,15 @@ const VendorDashboard = () => {
     navigate("/vendor/login");
   };
 
+  const markCompleted = async (jobId: string) => {
+    const { error } = await supabase.from("bookings").update({ status: "Completed" }).eq("id", jobId);
+    if (!error) {
+      setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: "Completed" } : j)));
+      stopSharing();
+      toast({ title: "✅ Job marked as completed" });
+    }
+  };
+
   const startSharing = useCallback((bookingId: string) => {
     if (!vendor) return;
     if (!navigator.geolocation) {
@@ -75,7 +82,6 @@ const VendorDashboard = () => {
       return;
     }
 
-    // Clear any previous watch
     if (watchIdRef.current !== null) {
       navigator.geolocation.clearWatch(watchIdRef.current);
     }
@@ -83,7 +89,6 @@ const VendorDashboard = () => {
     const id = navigator.geolocation.watchPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        // Upsert vendor location
         const { data: existing } = await supabase
           .from("vendor_locations")
           .select("id")
@@ -122,7 +127,6 @@ const VendorDashboard = () => {
     setSharingLocation(null);
   }, []);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (watchIdRef.current !== null) {
@@ -132,6 +136,7 @@ const VendorDashboard = () => {
   }, []);
 
   const completedJobs = jobs.filter((j) => j.status === "Completed");
+  const activeJobs = jobs.filter((j) => j.status !== "Completed");
   const totalEarnings = completedJobs.reduce((sum, j) => sum + (j.price || 0), 0);
 
   const statusColor: Record<string, string> = {
@@ -156,6 +161,22 @@ const VendorDashboard = () => {
         </div>
       </header>
 
+      {/* Summary Cards */}
+      <div className="container grid grid-cols-3 gap-2 py-3">
+        <div className="rounded-lg border bg-card p-3 text-center">
+          <p className="text-[10px] text-muted-foreground">Total Jobs</p>
+          <p className="text-lg font-bold">{jobs.length}</p>
+        </div>
+        <div className="rounded-lg border bg-card p-3 text-center">
+          <p className="text-[10px] text-muted-foreground">Active</p>
+          <p className="text-lg font-bold text-primary">{activeJobs.length}</p>
+        </div>
+        <div className="rounded-lg border bg-card p-3 text-center">
+          <p className="text-[10px] text-muted-foreground">Earnings</p>
+          <p className="text-lg font-bold text-green-600">₹{totalEarnings.toLocaleString()}</p>
+        </div>
+      </div>
+
       {/* Tabs */}
       <div className="border-b bg-card">
         <div className="container flex gap-1 py-1">
@@ -167,23 +188,22 @@ const VendorDashboard = () => {
                 activeTab === tab ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary"
               }`}
             >
-              {tab === "jobs" ? <><Briefcase className="mr-1 inline h-3.5 w-3.5" />Jobs</> : <><IndianRupee className="mr-1 inline h-3.5 w-3.5" />Earnings</>}
+              {tab === "jobs" ? <><Briefcase className="mr-1 inline h-3.5 w-3.5" />Jobs ({activeJobs.length})</> : <><IndianRupee className="mr-1 inline h-3.5 w-3.5" />Earnings</>}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="container py-6">
+      <div className="container py-4">
         {loading ? (
           <p className="py-16 text-center text-sm text-muted-foreground">Loading...</p>
         ) : activeTab === "jobs" ? (
           <div>
-            <h2 className="mb-4 text-base font-bold">My Jobs ({jobs.length})</h2>
-            {jobs.length === 0 ? (
-              <p className="py-16 text-center text-sm text-muted-foreground">No jobs assigned yet</p>
+            {activeJobs.length === 0 ? (
+              <p className="py-16 text-center text-sm text-muted-foreground">No active jobs</p>
             ) : (
               <div className="space-y-3">
-                {jobs.map((j) => (
+                {activeJobs.map((j) => (
                   <div key={j.id} className="rounded-xl border bg-card p-4 shadow-sm">
                     <div className="flex items-start justify-between">
                       <div>
@@ -191,34 +211,40 @@ const VendorDashboard = () => {
                         <p className="text-xs text-muted-foreground">{j.customer_name} · {j.phone}</p>
                         <p className="text-xs text-muted-foreground">{j.address}, {j.city}</p>
                         <p className="text-xs text-muted-foreground">{j.booking_date} at {j.booking_time}</p>
-                        {j.price && <p className="text-xs font-semibold text-primary">₹{j.price}</p>}
+                        {j.price != null && <p className="text-xs font-semibold text-primary">₹{j.price}</p>}
                       </div>
                       <Badge variant="outline" className={statusColor[j.status] || ""}>{j.status}</Badge>
                     </div>
-                    {j.status === "Assigned" && (
-                      <div className="mt-3 flex gap-2">
-                        {sharingLocation === j.id ? (
-                          <Button variant="destructive" size="sm" className="gap-1" onClick={stopSharing}>
-                            <StopCircle className="h-3.5 w-3.5" /> Stop Sharing
-                          </Button>
-                        ) : (
-                          <Button variant="outline" size="sm" className="gap-1" onClick={() => startSharing(j.id)}>
-                            <Navigation className="h-3.5 w-3.5" /> Share Location
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="gap-1"
-                          onClick={() => {
-                            const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.address + ", " + j.city)}`;
-                            window.open(url, "_blank");
-                          }}
-                        >
-                          <MapPin className="h-3.5 w-3.5" /> Navigate
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {sharingLocation === j.id ? (
+                        <Button variant="destructive" size="sm" className="gap-1" onClick={stopSharing}>
+                          <StopCircle className="h-3.5 w-3.5" /> Stop Sharing
                         </Button>
-                      </div>
-                    )}
+                      ) : (
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => startSharing(j.id)}>
+                          <Navigation className="h-3.5 w-3.5" /> Share Location
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1"
+                        onClick={() => {
+                          const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.address + ", " + j.city)}`;
+                          window.open(url, "_blank");
+                        }}
+                      >
+                        <MapPin className="h-3.5 w-3.5" /> Navigate
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="gap-1 bg-green-600 hover:bg-green-700"
+                        onClick={() => markCompleted(j.id)}
+                      >
+                        <CheckCircle className="h-3.5 w-3.5" /> Complete
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -228,10 +254,9 @@ const VendorDashboard = () => {
           <div>
             <div className="mb-6 rounded-xl border bg-card p-6 text-center shadow-sm">
               <p className="text-xs text-muted-foreground">Total Earnings</p>
-              <p className="text-3xl font-bold text-primary">₹{totalEarnings.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-green-600">₹{totalEarnings.toLocaleString()}</p>
               <p className="mt-1 text-xs text-muted-foreground">{completedJobs.length} completed jobs</p>
             </div>
-            <h2 className="mb-4 text-base font-bold">Completed Jobs</h2>
             {completedJobs.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No completed jobs yet</p>
             ) : (
@@ -242,7 +267,7 @@ const VendorDashboard = () => {
                       <p className="text-sm font-bold">{j.service_name}</p>
                       <p className="text-xs text-muted-foreground">{j.customer_name} · {j.booking_date}</p>
                     </div>
-                    <p className="text-sm font-bold text-primary">₹{j.price || 0}</p>
+                    <p className="text-sm font-bold text-green-600">₹{j.price || 0}</p>
                   </div>
                 ))}
               </div>
