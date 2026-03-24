@@ -359,15 +359,14 @@ const AdminDashboard = () => {
                       <Button variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => deleteBooking(b.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
-                      {/* WhatsApp Lead Button */}
                       {b.technician_name ? (
                         <Button
                           variant="outline"
                           size="sm"
                           className="h-8 gap-1 border-green-600 text-green-600 hover:bg-green-50"
                           onClick={() => {
-                            const tech = technicians.find((t) => t.name === b.technician_name);
-                            sendWhatsAppLead(b, tech?.phone);
+                            const v = vendors.find((vd: any) => vd.name === b.technician_name);
+                            sendWhatsAppLead(b, v?.phone);
                           }}
                         >
                           <Send className="h-3.5 w-3.5" /> WhatsApp
