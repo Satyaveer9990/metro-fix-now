@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
@@ -51,6 +51,28 @@ const BookingPage = () => {
   const [phone, setPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [loading, setLoading] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  // Force login before booking
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) {
+        navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`, { replace: true });
+        return;
+      }
+      // Auto-fill from profile
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, phone")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+      if (profile) {
+        if (profile.full_name) setName(profile.full_name);
+        if (profile.phone) setPhone(profile.phone);
+      }
+      setAuthChecked(true);
+    });
+  }, [navigate]);
 
   // Promo code state
   const [promoCode, setPromoCode] = useState("");

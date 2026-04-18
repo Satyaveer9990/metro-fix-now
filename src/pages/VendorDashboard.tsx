@@ -47,6 +47,25 @@ const VendorDashboard = () => {
     const v = JSON.parse(stored) as VendorData;
     setVendor(v);
     fetchJobs(v.name);
+
+    // Realtime: refresh when bookings change for this vendor
+    const channel = supabase
+      .channel(`vendor-bookings-${v.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings" },
+        (payload) => {
+          const row: any = payload.new || payload.old;
+          if (row?.technician_name === v.name) {
+            fetchJobs(v.name);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [navigate]);
 
   const fetchJobs = async (vendorName: string) => {

@@ -15,6 +15,9 @@ import CityServicePage from "./pages/CityServicePage.tsx";
 import VendorLogin from "./pages/VendorLogin.tsx";
 import VendorDashboard from "./pages/VendorDashboard.tsx";
 import TrackVendor from "./pages/TrackVendor.tsx";
+import Auth from "./pages/Auth.tsx";
+import Terms from "./pages/Terms.tsx";
+import Privacy from "./pages/Privacy.tsx";
 import { CartProvider } from "./contexts/CartContext";
 
 const queryClient = new QueryClient();
@@ -37,6 +40,9 @@ const App = () => (
           <Route path="/vendor/login" element={<VendorLogin />} />
           <Route path="/vendor/dashboard" element={<VendorDashboard />} />
           <Route path="/track" element={<TrackVendor />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           {/* SEO city service pages */}
           <Route path="/services/:slug" element={<CityServicePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
