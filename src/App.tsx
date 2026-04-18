@@ -18,6 +18,7 @@ import TrackVendor from "./pages/TrackVendor.tsx";
 import Auth from "./pages/Auth.tsx";
 import Terms from "./pages/Terms.tsx";
 import Privacy from "./pages/Privacy.tsx";
+import DeleteAccount from "./pages/DeleteAccount.tsx";
 import { CartProvider } from "./contexts/CartContext";
 
 const queryClient = new QueryClient();
