@@ -2,10 +2,21 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { User, Phone, Mail, FileText, Shield, LogOut, LogIn } from "lucide-react";
+import { User, Phone, Mail, FileText, Shield, LogOut, LogIn, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ProfileData {
   full_name: string;
@@ -18,6 +29,7 @@ const Profile = () => {
   const { toast } = useToast();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -47,6 +59,22 @@ const Profile = () => {
     await supabase.auth.signOut();
     toast({ title: "Logged out" });
     navigate("/");
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-account");
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      await supabase.auth.signOut();
+      toast({ title: "Account deleted successfully" });
+      navigate("/");
+    } catch (e: any) {
+      toast({ title: "Failed to delete account", description: e.message, variant: "destructive" });
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -95,12 +123,44 @@ const Profile = () => {
             <Shield className="h-5 w-5 text-muted-foreground" />
             <p className="text-sm font-medium flex-1">Privacy Policy</p>
           </Link>
+          <Link to="/delete-account" className="flex items-center gap-3 rounded-xl border bg-card p-4 hover:bg-secondary/50">
+            <Trash2 className="h-5 w-5 text-destructive" />
+            <p className="text-sm font-medium flex-1 text-destructive">Delete Account</p>
+          </Link>
         </div>
 
         {userId && (
-          <Button variant="outline" className="mt-6 w-full rounded-full text-destructive border-destructive/30" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" /> Logout
-          </Button>
+          <div className="mt-6 space-y-2">
+            <Button variant="outline" className="w-full rounded-full text-destructive border-destructive/30" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" /> Logout
+            </Button>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="w-full rounded-full">
+                  <Trash2 className="mr-2 h-4 w-4" /> Delete My Account
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete account permanently?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete your account, profile, and personal data. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteAccount}
+                    disabled={deleting}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deleting ? "Deleting..." : "Yes, Delete"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         )}
       </div>
       <BottomNav />
