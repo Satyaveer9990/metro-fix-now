@@ -2,3 +2,6 @@ project_id = "dthrrmrvwcikpsvaqsqg"
 
 [functions.delete-account]
 verify_jwt = true
+
+[functions.admin-list-users]
+verify_jwt = false
