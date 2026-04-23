@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -341,7 +342,17 @@ const BookingPage = () => {
                   <Label htmlFor="address" className="text-xs flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-muted-foreground" /> Street / Colony / Area
                   </Label>
-                  <Input id="address" placeholder="Street, Colony, Sector" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1" />
+                  <div className="mt-1">
+                    <AddressAutocomplete
+                      id="address"
+                      value={address}
+                      onChange={setAddress}
+                      placeholder="Type 3+ letters or use 📍 current location"
+                    />
+                  </div>
+                  <p className="mt-1 text-[10px] text-muted-foreground">
+                    Tip: 📍 button dabao current location ke liye, ya 3+ akshar likho suggestions ke liye
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="landmark" className="text-xs flex items-center gap-1.5">
