@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare, Send, Tag } from "lucide-react";
+import { LogOut, Trash2, UserCheck, Plus, Image, Upload, Star, MessageSquare, Send, Tag, Users, Mail, Phone, Calendar as CalendarIcon, IndianRupee } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cities } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,10 +72,13 @@ const AdminDashboard = () => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [services, setServices] = useState<AdminService[]>([]);
   const [subServices, setSubServices] = useState<AdminSubService[]>([]);
-  const [activeTab, setActiveTab] = useState<"bookings" | "technicians" | "services" | "reviews" | "coupons" | "vendors">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "users" | "technicians" | "services" | "reviews" | "coupons" | "vendors">("bookings");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
   const [newVendor, setNewVendor] = useState({ name: "", phone: "", password: "", city: "", skill: "" });
   const [newCoupon, setNewCoupon] = useState({ code: "", discount_percent: 10, max_discount: "", min_order: "0", expires_at: "" });
   const [newTech, setNewTech] = useState({ name: "", phone: "", skill: "", city: "", experience: "" });
@@ -303,10 +306,13 @@ const AdminDashboard = () => {
 
       <div className="border-b bg-card">
         <div className="container flex gap-1 overflow-x-auto py-1">
-          {(["bookings", "technicians", "services", "reviews", "coupons", "vendors"] as const).map((tab) => (
+          {(["bookings", "users", "technicians", "services", "reviews", "coupons", "vendors"] as const).map((tab) => (
             <button
               key={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => {
+                setActiveTab(tab);
+                if (tab === "users" && users.length === 0) fetchUsers();
+              }}
               className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
                 activeTab === tab ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary"
               }`}
