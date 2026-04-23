@@ -117,6 +117,21 @@ const AdminDashboard = () => {
     setLoading(false);
   };
 
+  const fetchUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-list-users", {
+        headers: { "x-admin-pass": "admin123" },
+      });
+      if (error) throw error;
+      setUsers(data?.users || []);
+    } catch (err: any) {
+      toast({ title: "Failed to load users", description: err.message, variant: "destructive" });
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
   const updateBookingStatus = async (id: string, status: string) => {
     const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
     if (!error) {
