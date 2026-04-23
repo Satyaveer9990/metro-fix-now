@@ -339,6 +339,101 @@ const AdminDashboard = () => {
       </div>
 
       <div className="container py-6">
+        {/* ===== USERS ===== */}
+        {activeTab === "users" && (
+          <div>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <Users className="h-4 w-4" /> Registered Users ({users.length})
+              </h2>
+              <Button size="sm" variant="outline" onClick={fetchUsers} disabled={usersLoading}>
+                {usersLoading ? "Loading..." : "Refresh"}
+              </Button>
+            </div>
+            <Input
+              placeholder="Search by name, phone or email..."
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              className="mb-4"
+            />
+            {usersLoading ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">Loading users...</p>
+            ) : users.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">No registered users yet</p>
+            ) : (
+              <div className="space-y-3">
+                {users
+                  .filter((u: any) => {
+                    const q = userSearch.toLowerCase().trim();
+                    if (!q) return true;
+                    return (
+                      (u.full_name || "").toLowerCase().includes(q) ||
+                      (u.email || "").toLowerCase().includes(q) ||
+                      (u.phone || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((u: any) => (
+                    <div key={u.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                            <span className="text-sm font-bold text-primary">
+                              {(u.full_name || u.email || "?").charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-bold truncate">{u.full_name || "(No name)"}</p>
+                              {u.email_confirmed && (
+                                <Badge variant="outline" className="bg-success/15 text-success border-success/30 text-[10px]">
+                                  Verified
+                                </Badge>
+                              )}
+                            </div>
+                            {u.email && (
+                              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground truncate">
+                                <Mail className="h-3 w-3 shrink-0" /> {u.email}
+                              </p>
+                            )}
+                            {u.phone && (
+                              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                                <Phone className="h-3 w-3 shrink-0" /> {u.phone}
+                              </p>
+                            )}
+                            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground/80">
+                              <CalendarIcon className="h-3 w-3 shrink-0" />
+                              Joined {new Date(u.created_at).toLocaleDateString()}
+                              {u.last_sign_in_at && (
+                                <span className="ml-1">· Last login {new Date(u.last_sign_in_at).toLocaleDateString()}</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-3">
+                        <div className="text-center">
+                          <p className="text-base font-bold">{u.bookings_count}</p>
+                          <p className="text-[10px] text-muted-foreground">Total Bookings</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-base font-bold text-success">{u.completed_count}</p>
+                          <p className="text-[10px] text-muted-foreground">Completed</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="flex items-center justify-center text-base font-bold">
+                            <IndianRupee className="h-3 w-3" />
+                            {u.total_spent}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">Total Spent</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ===== BOOKINGS ===== */}
         {activeTab === "bookings" && (
           <div>
